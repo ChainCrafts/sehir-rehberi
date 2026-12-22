@@ -1,0 +1,6 @@
+{
+  "name": "Şehir Rehberi",
+  "description": "İzmir odaklı konum tabanlı şehir rehberi ve sosyal keşif uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
