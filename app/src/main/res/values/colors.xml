@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Aegean Sun & Terracotta Palette (Material 3) -->
+    <color name="aegean_primary">#0E5A6D</color>
+    <color name="aegean_on_primary">#FFFFFF</color>
+    <color name="aegean_primary_container">#CDEBF2</color>
+    <color name="aegean_on_primary_container">#042B35</color>
+
+    <color name="terracotta_secondary">#D95D39</color>
+    <color name="terracotta_on_secondary">#FFFFFF</color>
+    <color name="terracotta_secondary_container">#FFE1D6</color>
+    <color name="terracotta_on_secondary_container">#461405</color>
+
+    <color name="olive_tertiary">#4F772D</color>
+    <color name="olive_on_tertiary">#FFFFFF</color>
+    <color name="olive_tertiary_container">#DCEDC8</color>
+    <color name="olive_on_tertiary_container">#172B08</color>
+
+    <color name="surface_alabaster">#FBF8F3</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_sand">#F1ECE2</color>
+    <color name="surface_sand_deep">#E6DFD1</color>
+
+    <color name="ink_primary">#182328</color>
+    <color name="ink_secondary">#52626A</color>
+    <color name="ink_muted">#7E8D94</color>
+    <color name="outline_soft">#DDD5C7</color>
+
+    <color name="star_gold">#E69F22</color>
+    <color name="error_crimson">#BA1A1A</color>
+    <color name="error_container">#FFDAD6</color>
+
+    <!-- Category Marker & Badge Colors -->
+    <color name="cat_kafe">#C86B3C</color>
+    <color name="cat_calisma">#0E5A6D</color>
+    <color name="cat_konser">#8E3B7E</color>
+    <color name="cat_sergi">#C4881F</color>
+    <color name="cat_park">#3D7A4A</color>
+
+    <!-- Overlay & Scrim -->
+    <color name="scrim_dark">#99101C20</color>
+    <color name="white_translucent">#EBFFFFFF</color>
+</resources>

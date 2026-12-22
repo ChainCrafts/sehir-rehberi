@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Şehir Rehberi</string>
+    <string name="app_tagline">İzmir’in gizli kafeleri, çalışma alanları ve kültür durakları</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_explore">Keşfet</string>
+    <string name="nav_add">Mekan Ekle</string>
+    <string name="nav_saved">Profil &amp; Kayıtlar</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_welcome_title">Şehir Rehberi</string>
+    <string name="auth_welcome_subtitle">İzmir’i yerel rehberler gibi keşfet, favorilerini kaydet ve deneyimlerini paylaş.</string>
+    <string name="auth_tab_login">Giriş Yap</string>
+    <string name="auth_tab_register">Kayıt Ol</string>
+    <string name="auth_username_hint">Kullanıcı Adı</string>
+    <string name="auth_password_hint">Şifre</string>
+    <string name="auth_fullname_hint">Ad Soyad (İsteğe Bağlı)</string>
+    <string name="auth_login_button">Giriş Yap</string>
+    <string name="auth_register_button">Hesap Oluştur</string>
+    <string name="auth_demo_button">Hızlı Demo Giriş (demo / 1234)</string>
+    <string name="auth_demo_hint">Hazır hesaplar: demo / 1234 veya ayse / 1234</string>
+    <string name="auth_error_empty_username">Kullanıcı adı boş bırakılamaz.</string>
+    <string name="auth_error_short_username">Kullanıcı adı en az 3 karakter olmalıdır.</string>
+    <string name="auth_error_empty_password">Şifre boş bırakılamaz.</string>
+    <string name="auth_error_short_password">Şifre en az 4 karakter olmalıdır.</string>
+    <string name="auth_error_invalid_credentials">Kullanıcı adı veya şifre hatalı.</string>
+    <string name="auth_error_username_taken">Bu kullanıcı adı zaten kayıtlı.</string>
+    <string name="auth_welcome_snackbar">Hoş geldin, %1$s!</string>
+
+    <!-- Categories -->
+    <string name="category_all">Tümü</string>
+    <string name="category_kafe">Kafe</string>
+    <string name="category_calisma">Çalışma Alanı</string>
+    <string name="category_konser">Konser</string>
+    <string name="category_sergi">Sergi</string>
+    <string name="category_park">Park</string>
+
+    <!-- Explore Screen -->
+    <string name="explore_search_hint">Mekan, semt veya etkinlik ara…</string>
+    <string name="explore_toggle_list">Liste Görünümü</string>
+    <string name="explore_toggle_map">Harita Görünümü</string>
+    <string name="explore_filter_sort">Filtrele ve Sırala</string>
+    <string name="explore_my_location">Konumuma Git</string>
+    <string name="explore_share_location">Konumumu Paylaş</string>
+    <string name="explore_share_location_title">Canlı Konumum</string>
+    <string name="explore_share_location_chooser">Konumunu Paylaş</string>
+    <string name="explore_share_location_template">%1$s şu anki konumunu paylaştı!\nHaritada gör: https://www.google.com/maps/search/?api=1&amp;query=%2$s,%3$s</string>
+    <string name="explore_add_place">Yeni Mekan Ekle</string>
+    <string name="explore_see_details">Detayları Gör</string>
+    <string name="explore_close_preview">Önizlemeyi Kapat</string>
+    <string name="explore_distance_km">%1$.1f km</string>
+    <string name="explore_distance_m">%1$d m</string>
+    <string name="explore_results_count">%1$d mekan bulundu</string>
+    <string name="explore_empty_title">Aramanıza uygun mekan bulunamadı</string>
+    <string name="explore_empty_subtitle">Filtreyi temizleyebilir veya haritaya yeni bir İzmir durağı ekleyebilirsiniz.</string>
+    <string name="explore_location_fallback">Konum izni verilmediği için İzmir merkez gösteriliyor.</string>
+    <string name="explore_location_found">Mevcut konumunuza odaklanıldı.</string>
+
+    <!-- Filter & Sort BottomSheet -->
+    <string name="filter_sheet_title">Filtrele ve Sırala</string>
+    <string name="filter_sort_label">Sıralama Ölçütü</string>
+    <string name="filter_sort_nearest">En Yakın</string>
+    <string name="filter_sort_rating">En Yüksek Puan</string>
+    <string name="filter_sort_reviews">En Çok Yorum</string>
+    <string name="filter_distance_label">Maksimum Mesafe</string>
+    <string name="filter_distance_unlimited">Tüm Şehir (Limitsiz)</string>
+    <string name="filter_distance_value">En fazla %1$d km</string>
+    <string name="filter_favorites_only">Sadece Favorilerimi Göster</string>
+    <string name="filter_apply">Filtreyi Uygula</string>
+    <string name="filter_reset">Sıfırla</string>
+
+    <!-- Place Detail Screen -->
+    <string name="detail_back">Geri Dön</string>
+    <string name="detail_favorite_add">Favorilere Ekle</string>
+    <string name="detail_favorite_remove">Favorilerden Çıkar</string>
+    <string name="detail_favorite_added">Kaydedilenlere eklendi (çevrimdışı erişilebilir).</string>
+    <string name="detail_favorite_removed">Kaydedilenlerden çıkarıldı.</string>
+    <string name="detail_directions">Yol Tarifi Al</string>
+    <string name="detail_share">Paylaş</string>
+    <string name="detail_opening_hours">Çalışma Saatleri</string>
+    <string name="detail_address">Adres</string>
+    <string name="detail_about">Mekan Hakkında</string>
+    <string name="detail_added_by">Ekleyen: @%1$s</string>
+    <string name="detail_rating_breakdown_title">Puan Dağılımı</string>
+    <string name="detail_reviews_title">Değerlendirmeler (%1$d)</string>
+    <string name="detail_add_review_title">Deneyimini Paylaş</string>
+    <string name="detail_review_comment_hint">Bu mekan hakkında ne düşünüyorsun?</string>
+    <string name="detail_submit_review">Yorumu Gönder</string>
+    <string name="detail_review_error_rating">Lütfen en az 1 yıldız seçin.</string>
+    <string name="detail_review_error_comment">Lütfen kısa bir yorum yazın.</string>
+    <string name="detail_review_added">Değerlendirmen eklendi!</string>
+    <string name="detail_review_delete">Yorumu Sil</string>
+    <string name="detail_review_deleted">Yorumun silindi.</string>
+    <string name="detail_no_reviews">Henüz yorum yapılmamış. İlk değerlendirmeyi sen yap!</string>
+    <string name="detail_no_maps_app">Harita uygulaması bulunamadı.</string>
+    <string name="detail_share_chooser">Mekanı Paylaş</string>
+    <string name="detail_share_template">%1$s (%2$s) — Puan: %3$.1f/5\nAdres: %4$s\nHarita: https://www.google.com/maps/search/?api=1&amp;query=%5$s,%6$s</string>
+
+    <!-- Add & Edit Place Screen -->
+    <string name="add_place_title">Yeni Mekan Ekle</string>
+    <string name="edit_place_title">Mekanı Düzenle</string>
+    <string name="add_place_map_instruction">Haritada bir noktaya dokunun veya GPS konumunuzu kullanın</string>
+    <string name="add_place_use_gps">Mevcut Konumumu Kullan</string>
+    <string name="add_place_selected_coords">Seçilen Konum: %1$.4f, %2$.4f</string>
+    <string name="add_place_pick_photo">Galeriden Fotoğraf Seç</string>
+    <string name="add_place_change_photo">Fotoğrafı Değiştir</string>
+    <string name="add_place_photo_hint">Opsiyonel — boş bırakılırsa kategori görseli kullanılır</string>
+    <string name="add_place_category_label">Kategori Seçin</string>
+    <string name="add_place_name_hint">Mekan veya Etkinlik Adı</string>
+    <string name="add_place_address_hint">Açık Adres (Semt, Sokak)</string>
+    <string name="add_place_hours_hint">Çalışma Saatleri (örn. 09:00 - 23:00)</string>
+    <string name="add_place_desc_hint">Kısa Açıklama</string>
+    <string name="add_place_submit">Mekanı Yayınla</string>
+    <string name="edit_place_submit">Değişiklikleri Kaydet</string>
+    <string name="add_place_error_title">Mekan adı zorunludur.</string>
+    <string name="add_place_error_address">Adres alanı zorunludur.</string>
+    <string name="add_place_error_desc">Lütfen kısa bir açıklama girin.</string>
+    <string name="add_place_success">\"%1$s\" haritaya eklendi!</string>
+    <string name="edit_place_success">\"%1$s\" güncellendi!</string>
+
+    <!-- Saved & Profile Screen -->
+    <string name="saved_tab_favorites">Kaydedilenler</string>
+    <string name="saved_tab_my_places">Eklediklerim</string>
+    <string name="saved_logout">Çıkış Yap</string>
+    <string name="saved_share_location">Konumumu Paylaş</string>
+    <string name="saved_stat_favorites">Kayıtlı</string>
+    <string name="saved_stat_added">Eklenen</string>
+    <string name="saved_stat_reviews">Yorum</string>
+    <string name="saved_empty_favorites_title">Henüz favori mekanın yok</string>
+    <string name="saved_empty_favorites_subtitle">Keşfet ekranından beğendiğin mekanları kalp simgesiyle çevrimdışı kaydet.</string>
+    <string name="saved_empty_added_title">Henüz mekan eklemedin</string>
+    <string name="saved_empty_added_subtitle">İzmir’deki favori köşelerini toplulukla paylaşmak için + butonuna dokun.</string>
+    <string name="saved_edit_place">Mekanı Düzenle</string>
+    <string name="saved_delete_place">Mekanı Sil</string>
+    <string name="saved_delete_confirm_title">Mekan Silinsin mi?</string>
+    <string name="saved_delete_confirm_message">\"%1$s\" kalıcı olarak kaldırılacak. Emin misiniz?</string>
+    <string name="saved_delete_confirm_positive">Sil</string>
+    <string name="saved_delete_confirm_negative">Vazgeç</string>
+    <string name="saved_delete_done">Mekan silindi.</string>
+</resources>
