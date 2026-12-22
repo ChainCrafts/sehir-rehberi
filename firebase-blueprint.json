@@ -1,0 +1,116 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated user profile and private favorite place IDs synced across devices.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "maxLength": 128
+        },
+        "username": {
+          "type": "string",
+          "description": "Unique lowercase handle displayed on places and reviews.",
+          "maxLength": 40
+        },
+        "fullName": {
+          "type": "string",
+          "description": "User display name.",
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "description": "Home city label.",
+          "maxLength": 60
+        },
+        "favoritePlaceIds": {
+          "type": "array",
+          "description": "Deduplicated list of favorited place IDs.",
+          "items": { "type": "string" }
+        },
+        "createdAt": {
+          "type": "integer",
+          "description": "Account creation epoch milliseconds."
+        }
+      },
+      "required": ["uid", "username", "fullName", "city", "favoritePlaceIds", "createdAt"]
+    },
+    "Place": {
+      "title": "Place",
+      "description": "Shared city guide place or event pinned on the map.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["KAFE", "CALISMA_ALANI", "KONSER", "SERGI", "PARK"]
+        },
+        "description": { "type": "string", "maxLength": 1500 },
+        "address": { "type": "string", "maxLength": 250 },
+        "openingHours": { "type": "string", "maxLength": 100 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 2048 },
+        "createdByUsername": { "type": "string", "maxLength": 40 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "integer" }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "description",
+        "address",
+        "openingHours",
+        "latitude",
+        "longitude",
+        "imageUrl",
+        "createdByUsername",
+        "ownerUid",
+        "createdAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "User rating (1-5 stars) and text review for a city guide place.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "placeId": { "type": "string", "maxLength": 80 },
+        "username": { "type": "string", "maxLength": 40 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "dateLabel": { "type": "string", "maxLength": 40 },
+        "timestamp": { "type": "integer" }
+      },
+      "required": [
+        "id",
+        "placeId",
+        "username",
+        "authorUid",
+        "rating",
+        "comment",
+        "dateLabel",
+        "timestamp"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Owner-private profile and saved favorites for each signed-in user."
+    },
+    "/places/{placeId}": {
+      "schema": "Place",
+      "description": "Shared city guide places readable by all signed-in users and editable/deletable only by their creator."
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Shared place reviews readable by all signed-in users and editable/deletable only by their author."
+    }
+  }
+}

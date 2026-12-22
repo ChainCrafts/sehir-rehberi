@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "858290040398",
+    "project_id": "single-clarity-66t0w",
+    "storage_bucket": "single-clarity-66t0w.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:858290040398:android:427f22d7a157a334589d1f",
+        "android_client_info": {
+          "package_name": "com.aistudio.sehirrehberi.izmrkv"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAniD3ZCOVe-RYhC4L6wk-QKN3Nh89Xkgs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
