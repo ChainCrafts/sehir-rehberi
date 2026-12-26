@@ -10,11 +10,15 @@ import com.example.model.Place
 import java.util.Locale
 
 /**
- * Encapsulates Implicit Intents (Örtülü Intent) for Directions, Place Sharing,
- * and Live GPS Location Sharing with external applications.
+ * Harici uygulamalarla veri paylaşımı ve navigasyon için Örtülü Intent (Implicit Intent)
+ * çağrılarını merkezi olarak yöneten yardımcı nesne.
  */
 object IntentHelper {
 
+    /**
+     * Activity olmayan bir Context (örn. Application Context) üzerinden çağrıldığında
+     * AndroidRuntimeException oluşmaması için FLAG_ACTIVITY_NEW_TASK bayrağını ekler.
+     */
     private fun Intent.withNewTaskIfNeeded(context: Context): Intent = apply {
         if (context !is android.app.Activity) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -22,9 +26,10 @@ object IntentHelper {
     }
 
     /**
-     * Implicit Intent 1: "Yol Tarifi Al"
-     * Triggers Google Maps (or any installed navigation app) using a geo: URI,
-     * falling back gracefully to Google Maps web directions if no native maps client exists.
+     * Örtülü Intent 1: "Yol Tarifi Al"
+     * AndroidManifest.xml içindeki <queries> tanımıyla uyumlu biçimde önce Google Maps uygulamasını
+     * `geo:` URI şemasıyla tetikler; cihazda yüklü değilse genel harita uygulamasına veya
+     * web tarayıcı üzerinden Google Maps yol tarifi sayfasına zarifçe geçiş yapar.
      */
     fun openDirections(context: Context, place: Place) {
         val encodedLabel = Uri.encode(place.title)
@@ -39,6 +44,7 @@ object IntentHelper {
                 encodedLabel
             )
         )
+        // Öncelikli olarak Google Maps paketini hedefleyen geo: intent'i hazırlanır.
         val googleMapsIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
             setPackage("com.google.android.apps.maps")
         }.withNewTaskIfNeeded(context)
@@ -55,6 +61,7 @@ object IntentHelper {
             if (ex is ActivityNotFoundException) false else false
         }
 
+        // Cihazda hiçbir yerel harita uygulaması yoksa tarayıcı üzerinden Google Maps açılır.
         if (!launched) {
             val webUri = Uri.parse(
                 String.format(
@@ -72,8 +79,10 @@ object IntentHelper {
     }
 
     /**
-     * Implicit Intent 2: "Paylaş" (Mekan Paylaşımı)
-     * Shares place name, category, rating, address, and Google Maps link via system chooser.
+     * Örtülü Intent 2: "Paylaş" (Mekan Bilgisi Paylaşımı)
+     * Mekanın adını, kategorisini, ortalama puanını, açık adresini ve Google Maps bağlantısını
+     * `Intent.ACTION_SEND` (text/plain) ve sistem paylaşım seçicisi (Chooser) ile
+     * WhatsApp, Telegram, E-posta gibi harici uygulamalara aktarır.
      */
     fun sharePlace(context: Context, place: Place, averageRating: Float) {
         val categoryLabel = context.getString(place.category.labelRes)
@@ -100,8 +109,9 @@ object IntentHelper {
     }
 
     /**
-     * Implicit Intent 3: "Konumumu Paylaş" (Kullanıcının Canlı GPS Konumunu Paylaşması)
-     * Shares the user's current GPS coordinates and Google Maps pin link with external apps.
+     * Örtülü Intent 3: "Konumumu Paylaş" (Canlı GPS Konumu Paylaşımı)
+     * Kullanıcının güncel enlem/boylam bilgisini tıklanabilir Google Maps bağlantısına dönüştürerek
+     * `Intent.ACTION_SEND` örtülü intent'i aracılığıyla harici mesajlaşma uygulamalarıyla paylaşır.
      */
     fun shareCurrentLocation(
         context: Context,

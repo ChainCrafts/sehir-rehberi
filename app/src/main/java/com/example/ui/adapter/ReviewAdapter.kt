@@ -10,6 +10,10 @@ import com.example.databinding.ItemReviewBinding
 import com.example.model.Review
 import java.util.Locale
 
+/**
+ * Mekan detay ekranındaki kullanıcı değerlendirmelerini listeleyen RecyclerView adaptörü.
+ * Yalnızca aktif oturumdaki kullanıcının kendi yazdığı yorumlarda silme simgesini görünür kılar.
+ */
 class ReviewAdapter(
     private val currentUsernameProvider: () -> String? = { null },
     private val onDeleteReviewClick: ((Review) -> Unit)? = null
@@ -28,6 +32,7 @@ class ReviewAdapter(
         holder.bind(getItem(position))
     }
 
+    /** Her bir yorum kartını yazar baş harfi, kullanıcı adı, tarih, yıldız puanı ve metinle doldurur. */
     inner class ReviewViewHolder(
         private val binding: ItemReviewBinding
     ) : RecyclerView.ViewHolder(binding.root) {
@@ -39,6 +44,7 @@ class ReviewAdapter(
             binding.tvReviewRating.text = String.format(Locale.getDefault(), "%.1f", review.rating)
             binding.tvReviewComment.text = review.comment
 
+            // Güvenlik ve tutarlılık gereği yalnızca yorumun sahibi kendi yorumunu silebilir.
             val activeUser = currentUsernameProvider()
             val canDelete = onDeleteReviewClick != null &&
                 activeUser != null &&
@@ -51,6 +57,7 @@ class ReviewAdapter(
         }
     }
 
+    /** Yorum listesi güncellemelerini DiffUtil ile verimli biçimde hesaplar. */
     class ReviewDiffCallback : DiffUtil.ItemCallback<Review>() {
         override fun areItemsTheSame(oldItem: Review, newItem: Review): Boolean {
             return oldItem.id == newItem.id

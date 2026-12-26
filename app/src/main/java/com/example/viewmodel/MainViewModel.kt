@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.example.data.AppRepository
+import com.example.data.FirebaseAuthOutcome
 import com.example.model.Place
 import com.example.model.PlaceCategory
 import com.example.model.PlaceUiItem
@@ -14,18 +15,24 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** Keşfet ekranı Filtrele & Sırala alt sayfasında kullanılan sıralama ölçütleri. */
 enum class SortOption {
     NEAREST,
     HIGHEST_RATED,
     MOST_REVIEWED
 }
 
+/** Harita kamera konumunu ve yakınlaştırma seviyesini ekran çevirmelerinde koruyan durum sınıfı. */
 data class MapCameraState(
     val latitude: Double = GeoUtils.IZMIR_DEFAULT_LAT,
     val longitude: Double = GeoUtils.IZMIR_DEFAULT_LNG,
     val zoomLevel: Double = 13.8
 )
 
+/**
+ * Yeni mekan ekleme veya mevcut mekanı düzenleme formunun tüm alanlarını saklayan taslak sınıfı.
+ * ViewModel içinde tutulduğu için ekran döndürüldüğünde yazılan veriler ve seçilen pin kaybolmaz.
+ */
 data class AddPlaceDraft(
     val editingPlaceId: String? = null,
     val title: String = "",
@@ -41,9 +48,11 @@ data class AddPlaceDraft(
 }
 
 /**
- * Activity-scoped shared ViewModel preserving auth state, search/category/advanced filters,
- * map camera position, live GPS location, selected place, photo pager index, and add/edit-place
- * form draft across configuration changes and screen rotations.
+ * MainActivity kapsamlı (activity-scoped) paylaşımlı ViewModel.
+ *
+ * Oturum bilgisini, arama/kategori/mesafe/sıralama filtrelerini, canlı GPS koordinatını,
+ * harita kamera konumunu, seçili mekan önizlemesini, detay fotoğraf sayfasını ve mekan ekleme
+ * taslağını ekran çevirmeleri (configuration changes) boyunca güvenle korur.
  */
 class MainViewModel : ViewModel() {
 
@@ -95,6 +104,7 @@ class MainViewModel : ViewModel() {
     private val _activePlaceDetail = MutableLiveData<PlaceUiItem?>(null)
     val activePlaceDetail: LiveData<PlaceUiItem?> = _activePlaceDetail
 
+    // Ekran döndürme boyunca korunan yardımcı arayüz durumları
     var exploreCameraState: MapCameraState = MapCameraState()
     var hasCenteredOnInitialGps: Boolean = false
     var addPlaceDraft: AddPlaceDraft = AddPlaceDraft()
@@ -102,6 +112,7 @@ class MainViewModel : ViewModel() {
     var authSelectedTabIndex: Int = 0
     var detailPhotoPageIndex: Int = 0
 
+    // Buluttan (Firestore) canlı veri geldiğinde tüm LiveData listelerini otomatik yeniler.
     private val repoChangeListener: () -> Unit = {
         refreshAllData()
     }
@@ -116,6 +127,10 @@ class MainViewModel : ViewModel() {
         AppRepository.removeChangeListener(repoChangeListener)
     }
 
+    /**
+     * Depodaki tüm mekanları güncel GPS konumuna göre mesafe, ortalama puan ve favori bilgisiyle
+     * zenginleştirir; aktif arama, kategori, mesafe ve sıralama filtrelerini uygular.
+     */
     fun refreshAllData() {
         val (userLat, userLng) = _userLocation.value
         val favIds = AppRepository.getFavoritePlaceIds()
@@ -135,6 +150,7 @@ class MainViewModel : ViewModel() {
         val onlyFavs = _favoritesOnly.value == true
         val sort = _sortOption.value ?: SortOption.NEAREST
 
+        // Çoklu filtreleme: kategori + metin araması + maksimum mesafe + sadece favoriler
         val filtered = allItems.filter { item ->
             val matchesCategory = category == null || item.place.category == category
             val matchesQuery = query.isBlank() ||
@@ -146,6 +162,7 @@ class MainViewModel : ViewModel() {
             matchesCategory && matchesQuery && matchesDistance && matchesFavorite
         }
 
+        // Seçili sıralama ölçütüne göre listeyi sırala
         _filteredPlaces.value = when (sort) {
             SortOption.NEAREST -> filtered.sortedBy { it.distanceKm }
             SortOption.HIGHEST_RATED -> filtered.sortedWith(
@@ -169,7 +186,7 @@ class MainViewModel : ViewModel() {
             emptyList()
         }
 
-        // Keep detail screen live when rating, review, or favorite changes
+        // Detay ekranı açıksa puan, yorum veya favori değişimlerini canlı olarak yansıt
         val detailId = _activeDetailPlaceId.value
         if (detailId != null) {
             _activePlaceDetail.value = allItems.find { it.place.id == detailId }
@@ -177,7 +194,8 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    suspend fun loginAsync(username: String, password: String): com.example.data.FirebaseAuthOutcome {
+    /** Firebase Authentication destekli asenkron kullanıcı girişi. */
+    suspend fun loginAsync(username: String, password: String): FirebaseAuthOutcome {
         val outcome = AppRepository.loginWithCloud(username, password)
         if (outcome.user != null) {
             _currentUser.value = outcome.user
@@ -186,11 +204,12 @@ class MainViewModel : ViewModel() {
         return outcome
     }
 
+    /** Firebase Authentication destekli asenkron yeni hesap kaydı. */
     suspend fun registerAsync(
         username: String,
         password: String,
         fullName: String
-    ): com.example.data.FirebaseAuthOutcome {
+    ): FirebaseAuthOutcome {
         val outcome = AppRepository.registerWithCloud(username, password, fullName)
         if (outcome.user != null) {
             _currentUser.value = outcome.user
@@ -199,6 +218,7 @@ class MainViewModel : ViewModel() {
         return outcome
     }
 
+    /** Yerel senkron kullanıcı girişi (çevrimdışı ve birim test kullanımı). */
     fun login(username: String, password: String): User? {
         val user = AppRepository.login(username, password)
         if (user != null) {
@@ -208,6 +228,7 @@ class MainViewModel : ViewModel() {
         return user
     }
 
+    /** Yerel senkron kullanıcı kaydı (çevrimdışı ve birim test kullanımı). */
     fun register(username: String, password: String, fullName: String): User? {
         val user = AppRepository.register(username, password, fullName)
         if (user != null) {
@@ -217,6 +238,7 @@ class MainViewModel : ViewModel() {
         return user
     }
 
+    /** Aktif oturumu sonlandırır ve ekran durumlarını sıfırlar. */
     fun logout() {
         AppRepository.logout()
         _currentUser.value = null
@@ -227,6 +249,7 @@ class MainViewModel : ViewModel() {
         refreshAllData()
     }
 
+    /** Yeni GPS koordinatı geldiğinde mesafeleri ve harita işaretçisini günceller. */
     fun updateUserLocation(latitude: Double, longitude: Double, isRealGps: Boolean) {
         _userLocation.value = Pair(latitude, longitude)
         _hasRealGpsFix.value = isRealGps
@@ -247,6 +270,7 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    /** Filtrele & Sırala BottomSheet üzerinden seçilen gelişmiş filtreleri uygular. */
     fun setAdvancedFilters(sort: SortOption, maxDistanceKm: Float, favoritesOnly: Boolean) {
         _sortOption.value = sort
         _maxDistanceKm.value = maxDistanceKm
@@ -254,6 +278,7 @@ class MainViewModel : ViewModel() {
         refreshAllData()
     }
 
+    /** Tüm gelişmiş filtreleri varsayılan değerlerine döndürür. */
     fun resetAdvancedFilters() {
         _sortOption.value = SortOption.NEAREST
         _maxDistanceKm.value = DEFAULT_MAX_DISTANCE_KM
@@ -261,6 +286,7 @@ class MainViewModel : ViewModel() {
         refreshAllData()
     }
 
+    /** Filtre düğmesinin aktif vurgu rengiyle gösterilip gösterilmeyeceğini belirler. */
     fun hasActiveAdvancedFilters(): Boolean {
         val sort = _sortOption.value ?: SortOption.NEAREST
         val dist = _maxDistanceKm.value ?: DEFAULT_MAX_DISTANCE_KM
@@ -307,6 +333,7 @@ class MainViewModel : ViewModel() {
         return AppRepository.getRatingDistribution(placeId)
     }
 
+    /** Düzenleme modundan çıkıldığında yeni mekan ekleme taslağını temizler. */
     fun startAddingNewPlace() {
         if (addPlaceDraft.isEditMode) {
             val (lat, lng) = _userLocation.value
@@ -314,6 +341,7 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    /** Mevcut bir mekanı düzenlemek üzere tüm alanlarını AddPlaceDraft taslağına doldurur. */
     fun startEditingPlace(place: Place) {
         addPlaceDraft = AddPlaceDraft(
             editingPlaceId = place.id,
@@ -328,6 +356,7 @@ class MainViewModel : ViewModel() {
         )
     }
 
+    /** Yeni mekanı kaydeder, taslağı sıfırlar ve harita kamerasını yeni eklenen pine odaklar. */
     fun addPlace(
         title: String,
         category: PlaceCategory,
@@ -348,7 +377,6 @@ class MainViewModel : ViewModel() {
             longitude = longitude,
             imageUri = imageUri
         )
-        // Reset draft & focus camera on the newly added place
         addPlaceDraft = AddPlaceDraft()
         exploreCameraState = MapCameraState(created.latitude, created.longitude, 15.2)
         _selectedPreviewPlaceId.value = created.id
@@ -358,6 +386,7 @@ class MainViewModel : ViewModel() {
         return created
     }
 
+    /** Düzenlenen mekanı kaydeder ve harita kamerasını güncellenen konuma odaklar. */
     fun updatePlace(
         placeId: String,
         title: String,
@@ -405,6 +434,7 @@ class MainViewModel : ViewModel() {
         return AppRepository.getUserReviewCount(username)
     }
 
+    /** Harita alt özet kartında gösterilecek seçili mekanın güncel PlaceUiItem modelini döndürür. */
     fun getPreviewPlaceItem(): PlaceUiItem? {
         val id = _selectedPreviewPlaceId.value ?: return null
         return _filteredPlaces.value?.find { it.place.id == id }

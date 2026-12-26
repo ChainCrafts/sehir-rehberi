@@ -19,16 +19,27 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/**
+ * Coğrafi hesaplama (Haversine mesafe ölçümü), mesafe biçimlendirme ve
+ * OSMDroid haritası için kategoriye özel özel vektör pin ikonları üreten yardımcı nesne.
+ */
 object GeoUtils {
 
-    // İzmir Konak / Alsancak center fallback coordinates
+    /** Konum izni verilmediğinde veya GPS alınamadığında kullanılan İzmir Konak/Alsancak merkez koordinatı. */
     const val IZMIR_DEFAULT_LAT = 38.4287
     const val IZMIR_DEFAULT_LNG = 27.1415
 
+    /** Varsayılan İzmir merkezini OSMDroid GeoPoint nesnesi olarak döndürür. */
     fun defaultIzmirGeoPoint(): GeoPoint = GeoPoint(IZMIR_DEFAULT_LAT, IZMIR_DEFAULT_LNG)
 
     /**
-     * Calculates Haversine distance in kilometers between two GPS coordinates.
+     * Haversine formülü ile iki GPS koordinatı arasındaki kuş uçuşu mesafeyi kilometre cinsinden hesaplar.
+     *
+     * @param lat1 Birinci noktanın enlemi (derece).
+     * @param lon1 Birinci noktanın boylamı (derece).
+     * @param lat2 İkinci noktanın enlemi (derece).
+     * @param lon2 İkinci noktanın boylamı (derece).
+     * @return Kilometre cinsinden mesafe.
      */
     fun distanceInKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val earthRadiusKm = 6371.0
@@ -41,6 +52,10 @@ object GeoUtils {
         return earthRadiusKm * c
     }
 
+    /**
+     * Mesafeyi kullanıcı dostu Türkçe etikete dönüştürür:
+     * 1 km altındaysa metre (örn. "450 m"), 1 km ve üzerindeyse kilometre (örn. "2.4 km") gösterir.
+     */
     fun formatDistance(context: Context, distanceKm: Double): String {
         return if (distanceKm < 1.0) {
             val meters = (distanceKm * 1000).toInt().coerceAtLeast(10)
@@ -51,8 +66,11 @@ object GeoUtils {
     }
 
     /**
-     * Generates distinct color-coded teardrop map markers per category with crisp
-     * category-specific vector icons (coffee cup, laptop, music note, art palette, park tree).
+     * Her kategori (Kafe, Çalışma Alanı, Konser, Sergi, Park) için farklı renk kodlu ve
+     * içinde özel vektör sembol (kahve fincanı, dizüstü, nota, tablo, ağaç) barındıran
+     * damla şeklinde harita pin ikonu (Drawable) oluşturur.
+     *
+     * @param isSelected Pin kullanıcı tarafından seçiliyse daha büyük boyutta ve dış halka vurgusuyla çizilir.
      */
     fun createCategoryMarkerDrawable(
         context: Context,
@@ -72,7 +90,7 @@ object GeoUtils {
         val radius = widthPx * 0.41f
         val circleCenterY = radius + (3f * density)
 
-        // Subtle selection aura ring for highlighted marker
+        // Seçili pinin etrafında yarı saydam vurgu halkası çizer.
         if (isSelected) {
             val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = pinColor
@@ -82,7 +100,7 @@ object GeoUtils {
             canvas.drawCircle(cx, circleCenterY, radius + 3f * density, haloPaint)
         }
 
-        // Soft ground drop shadow
+        // Harita üzerinde derinlik hissi vermek için alt zemin gölgesi çizer.
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(60, 16, 28, 32)
             style = Paint.Style.FILL
@@ -97,7 +115,7 @@ object GeoUtils {
             shadowPaint
         )
 
-        // Teardrop pin silhouette
+        // Damla biçimli harita pin gövdesini oluşturur.
         val pinPath = Path().apply {
             addCircle(cx, circleCenterY, radius, Path.Direction.CW)
             moveTo(cx - radius * 0.72f, circleCenterY + radius * 0.52f)
@@ -112,7 +130,7 @@ object GeoUtils {
         }
         canvas.drawPath(pinPath, fillPaint)
 
-        // Crisp white outer border ring
+        // Pin başlığını haritadan net ayırmak için beyaz dış çerçeve çizer.
         val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.STROKE
@@ -120,12 +138,16 @@ object GeoUtils {
         }
         canvas.drawCircle(cx, circleCenterY, radius - strokePaint.strokeWidth / 2f, strokePaint)
 
-        // Category-specific crisp white icon inside the pin head
+        // Pin başlığının içine ilgili kategoriye özel beyaz vektör simgeyi çizer.
         drawCategoryIcon(canvas, category, cx, circleCenterY, radius * 0.54f, density)
 
         return BitmapDrawable(context.resources, bitmap)
     }
 
+    /**
+     * Seçilen kategoriye göre pin içine kahve fincanı, dizüstü bilgisayar, müzik notası,
+     * sergi çerçevesi veya park ağacı simgelerini Canvas API ile vektörel olarak çizer.
+     */
     private fun drawCategoryIcon(
         canvas: Canvas,
         category: PlaceCategory,
@@ -148,19 +170,18 @@ object GeoUtils {
 
         when (category) {
             PlaceCategory.KAFE -> {
-                // Coffee cup body + handle + saucer
+                // Kafe ikonu: fincan gövdesi, kulp, alt tabak ve buhar çizgileri
                 val cupRect = RectF(cx - size * 0.62f, cy - size * 0.25f, cx + size * 0.35f, cy + size * 0.52f)
                 canvas.drawRoundRect(cupRect, size * 0.2f, size * 0.2f, fillPaint)
                 val handleRect = RectF(cx + size * 0.28f, cy - size * 0.12f, cx + size * 0.68f, cy + size * 0.30f)
                 canvas.drawArc(handleRect, -90f, 180f, false, strokePaint)
                 canvas.drawLine(cx - size * 0.70f, cy + size * 0.68f, cx + size * 0.55f, cy + size * 0.68f, strokePaint)
-                // Steam wisps
                 canvas.drawLine(cx - size * 0.28f, cy - size * 0.42f, cx - size * 0.28f, cy - size * 0.66f, strokePaint)
                 canvas.drawLine(cx + size * 0.04f, cy - size * 0.42f, cx + size * 0.04f, cy - size * 0.72f, strokePaint)
             }
 
             PlaceCategory.CALISMA_ALANI -> {
-                // Laptop screen + keyboard base
+                // Çalışma alanı ikonu: dizüstü bilgisayar ekranı ve klavye tabanı
                 val screenRect = RectF(cx - size * 0.65f, cy - size * 0.52f, cx + size * 0.65f, cy + size * 0.28f)
                 canvas.drawRoundRect(screenRect, size * 0.14f, size * 0.14f, strokePaint)
                 val innerRect = RectF(cx - size * 0.44f, cy - size * 0.32f, cx + size * 0.44f, cy + size * 0.08f)
@@ -176,7 +197,7 @@ object GeoUtils {
             }
 
             PlaceCategory.KONSER -> {
-                // Beamed eighth music notes
+                // Konser ikonu: çift sekizlik müzik notası
                 val noteRadius = size * 0.24f
                 canvas.drawCircle(cx - size * 0.34f, cy + size * 0.44f, noteRadius, fillPaint)
                 canvas.drawCircle(cx + size * 0.36f, cy + size * 0.30f, noteRadius, fillPaint)
@@ -187,13 +208,12 @@ object GeoUtils {
                     lineTo(cx + size * 0.56f, cy + size * 0.26f)
                 }
                 canvas.drawPath(stemsPath, strokePaint)
-                // Thick top beam
                 val beamPaint = Paint(strokePaint).apply { strokeWidth = 2.6f * density }
                 canvas.drawLine(cx - size * 0.14f, cy - size * 0.44f, cx + size * 0.56f, cy - size * 0.60f, beamPaint)
             }
 
             PlaceCategory.SERGI -> {
-                // Gallery frame with mountain/sun artwork inside
+                // Sergi ikonu: çerçeveli sanat tablosu (güneş ve dağ silueti)
                 val frameRect = RectF(cx - size * 0.68f, cy - size * 0.58f, cx + size * 0.68f, cy + size * 0.58f)
                 canvas.drawRoundRect(frameRect, size * 0.16f, size * 0.16f, strokePaint)
                 canvas.drawCircle(cx - size * 0.26f, cy - size * 0.20f, size * 0.14f, fillPaint)
@@ -209,7 +229,7 @@ object GeoUtils {
             }
 
             PlaceCategory.PARK -> {
-                // Layered evergreen/park tree + trunk
+                // Park ikonu: iki katmanlı ağaç tacı ve gövde
                 val topCanopy = Path().apply {
                     moveTo(cx, cy - size * 0.76f)
                     lineTo(cx - size * 0.50f, cy - size * 0.08f)
@@ -231,7 +251,8 @@ object GeoUtils {
     }
 
     /**
-     * Generates a distinctive pulsing-style blue/teal dot drawable for the user's live GPS position.
+     * Kullanıcının haritadaki güncel GPS konumunu göstermek için yarı saydam dış halkalı
+     * belirgin mavi/petrol konum işaretçisi (Drawable) üretir.
      */
     fun createUserLocationMarkerDrawable(context: Context): Drawable {
         val density = context.resources.displayMetrics.density
@@ -240,18 +261,21 @@ object GeoUtils {
         val canvas = Canvas(bitmap)
         val c = sizePx / 2f
 
+        // Dış şeffaf konum doğruluk halkası
         val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(65, 14, 90, 109)
             style = Paint.Style.FILL
         }
         canvas.drawCircle(c, c, c, haloPaint)
 
+        // Beyaz kenar halkası
         val whiteRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.FILL
         }
         canvas.drawCircle(c, c, c * 0.62f, whiteRingPaint)
 
+        // Merkez ana konum noktası
         val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ContextCompat.getColor(context, R.color.aegean_primary)
             style = Paint.Style.FILL

@@ -28,6 +28,14 @@ import com.example.viewmodel.MainViewModel
 import com.google.android.material.snackbar.Snackbar
 import java.util.Locale
 
+/**
+ * Ekran 3 — Mekan / Etkinlik Detay Ekranı (PlaceDetailScreen).
+ *
+ * Haritadaki özet karta veya liste öğesine tıklandığında açılır.
+ * ViewPager2 fotoğraf galerisi, ortalama puan, 5★–1★ puan dağılımı (ProgressBar), çalışma saatleri,
+ * açık adres, Google Maps'i tetikleyen "Yol Tarifi Al" örtülü intent'i, "Paylaş" örtülü intent'i,
+ * 1–5 yıldız değerlendirme formu (RatingBar) ve RecyclerView yorum listesini içerir.
+ */
 class PlaceDetailFragment : Fragment() {
 
     private var _binding: FragmentPlaceDetailBinding? = null
@@ -52,6 +60,7 @@ class PlaceDetailFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        // Ekran çevrildiğinde kullanıcının baktığı fotoğraf karusel indeksini korur.
         restoredPhotoPage = savedInstanceState?.getInt(KEY_PHOTO_PAGE, viewModel.detailPhotoPageIndex)
             ?: viewModel.detailPhotoPageIndex
 
@@ -75,6 +84,7 @@ class PlaceDetailFragment : Fragment() {
         }
     }
 
+    /** Kullanıcı yorumlarını listeleyen RecyclerView ve kendi yorumunu silme işlevini hazırlar. */
     private fun setupRecyclerView() {
         reviewAdapter = ReviewAdapter(
             currentUsernameProvider = { viewModel.currentUser.value?.username },
@@ -90,6 +100,7 @@ class PlaceDetailFragment : Fragment() {
         }
     }
 
+    /** 1–5 yıldız RatingBar ve yorum giriş alanını kurar; ekran döndürmede taslak yorumu geri yükler. */
     private fun setupReviewComposer(savedInstanceState: Bundle?) {
         savedInstanceState?.let {
             binding.ratingBarInput.rating = it.getFloat(KEY_REVIEW_RATING, 5f)
@@ -121,6 +132,7 @@ class PlaceDetailFragment : Fragment() {
         }
     }
 
+    /** Geri, Favori, Yol Tarifi Al (Google Maps Örtülü Intent) ve Paylaş (ACTION_SEND) düğmelerini bağlar. */
     private fun setupNavigationAndActions() {
         binding.btnDetailBack.setOnClickListener {
             findNavController().navigateUp()
@@ -147,6 +159,7 @@ class PlaceDetailFragment : Fragment() {
         }
     }
 
+    /** Mekan detayı ve yorum listesi LiveData akışlarını izleyip arayüzü canlı günceller. */
     private fun observePlaceDetail() {
         viewModel.activePlaceDetail.observe(viewLifecycleOwner) { item ->
             if (item == null) {
@@ -164,6 +177,7 @@ class PlaceDetailFragment : Fragment() {
         }
     }
 
+    /** Mekan bilgilerini, favori simgesini, puan dağılımını ve ViewPager2 fotoğraf galerisini doldurur. */
     private fun bindPlaceDetail(item: PlaceUiItem) {
         val ctx = requireContext()
         val place = item.place
@@ -194,7 +208,7 @@ class PlaceDetailFragment : Fragment() {
 
         updateRatingBreakdown(place.id, item.reviewCount)
 
-        // Setup ViewPager2 carousel once per view/place and preserve current slide across rotation
+        // Fotoğraf karuseli yalnızca mekan değiştiğinde kurulur; favori basıldığında mevcut slayt sıfırlanmaz.
         if (lastLoadedPlaceId != place.id) {
             lastLoadedPlaceId = place.id
             val sources = place.getAllImageSources()
@@ -218,6 +232,7 @@ class PlaceDetailFragment : Fragment() {
         }
     }
 
+    /** 5 yıldızdan 1 yıldıza kadar her puan grubunun yüzdelik ProgressBar çubuğunu günceller. */
     private fun updateRatingBreakdown(placeId: String, totalReviews: Int) {
         val dist = viewModel.getRatingDistribution(placeId)
         val total = totalReviews.coerceAtLeast(1)
@@ -241,6 +256,7 @@ class PlaceDetailFragment : Fragment() {
         binding.tvCountStar1.text = c1.toString()
     }
 
+    /** Çoklu fotoğraf karuselinin aktif slaytını gösteren alt nokta göstergelerini çizer. */
     private fun renderPhotoDots(activeIndex: Int) {
         val container = binding.layoutPhotoDots
         container.removeAllViews()
@@ -264,6 +280,7 @@ class PlaceDetailFragment : Fragment() {
         }
     }
 
+    /** Ekran döndürülmeden önce yarım kalan yorum metnini, seçilen yıldızı ve galeri sayfasını kaydeder. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         _binding?.let { b ->

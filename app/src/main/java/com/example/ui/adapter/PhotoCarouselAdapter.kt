@@ -7,12 +7,17 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import com.example.databinding.ItemPhotoSlideBinding
 
+/**
+ * Mekan detay ekranındaki yatay kaydırılabilir fotoğraf galerisini (ViewPager2) besleyen adaptör.
+ * Hem cihaz galerisinden seçilen fotoğraf URI'lerini hem de yerleşik drawable kaynaklarını yükler.
+ */
 class PhotoCarouselAdapter(
     @param:DrawableRes private val fallbackRes: Int
 ) : RecyclerView.Adapter<PhotoCarouselAdapter.PhotoViewHolder>() {
 
     private var sources: List<Any> = emptyList()
 
+    /** Yeni fotoğraf kaynak listesini adaptöre aktarır ve galeriyi yeniler. */
     fun submitSources(newSources: List<Any>) {
         sources = newSources
         notifyDataSetChanged()
@@ -33,6 +38,7 @@ class PhotoCarouselAdapter(
 
     override fun getItemCount(): Int = sources.size
 
+    /** Tek bir fotoğraf slaydını Coil ile yükler; yükleme başarısız olursa kategori görseline düşer. */
     inner class PhotoViewHolder(
         private val binding: ItemPhotoSlideBinding
     ) : RecyclerView.ViewHolder(binding.root) {

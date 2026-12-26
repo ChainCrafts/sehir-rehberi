@@ -6,13 +6,13 @@ import com.example.model.Place
 import com.example.model.PlaceCategory
 import com.example.model.Review
 import com.example.model.User
+import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
-import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
@@ -22,6 +22,10 @@ import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/**
+ * Google Play Services Task nesnesini Kotlin Coroutines ile asenkron olarak
+ * bekleyebilmek için kullanılan hafif uzantı fonksiyonu.
+ */
 private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont ->
     addOnCompleteListener { task ->
         if (task.isSuccessful) {
@@ -32,22 +36,25 @@ private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont 
     }
 }
 
+/** Kimlik doğrulama başarısızlık nedenlerini ayırt eden sonuç türleri. */
 enum class AuthFailureReason {
     INVALID_CREDENTIALS,
     USERNAME_TAKEN,
     NETWORK_OR_UNKNOWN
 }
 
+/** Giriş veya kayıt işleminin sonucunu (kullanıcı veya hata nedeni) taşıyan veri sınıfı. */
 data class FirebaseAuthOutcome(
     val user: User? = null,
     val failureReason: AuthFailureReason? = null
 )
 
 /**
- * Manages Firebase Authentication (Email/Password mapped cleanly from app usernames)
- * and real-time Cloud Firestore synchronization against the named `sehir-rehberi-db` database.
+ * Firebase Authentication (E-posta/Şifre sağlayıcısı) ve Cloud Firestore (`sehir-rehberi-db`)
+ * gerçek zamanlı bulut senkronizasyonunu yöneten singleton servis sınıfı.
  *
- * Designed to degrade gracefully when offline or in unit tests where Firebase is unavailable.
+ * Çevrimdışı çalışma ve birim test ortamlarında Firebase erişilemez olduğunda hata fırlatmadan
+ * yerel önbellek ile uyumlu biçimde çalışmaya devam eder.
  */
 object FirebaseSyncManager {
 
@@ -59,6 +66,7 @@ object FirebaseSyncManager {
     private const val USERNAME_EMAIL_DOMAIN = "@sehirrehberi.app"
     private const val PASSWORD_PAD_SUFFIX = "#Sehir26"
 
+    // Gerçek zamanlı Firestore dinleyici kayıtları (çıkış yapıldığında bellek sızıntısı olmaması için kapatılır)
     private var placesListener: ListenerRegistration? = null
     private var reviewsListener: ListenerRegistration? = null
     private var userDocListener: ListenerRegistration? = null
@@ -70,6 +78,10 @@ object FirebaseSyncManager {
     var isFirebaseEnabled: Boolean = false
         private set
 
+    /**
+     * Firebase uygulamasını başlatır ve buluttan gelen anlık güncellemeleri
+     * AppRepository katmanına aktaracak geri çağırma (callback) fonksiyonlarını kaydeder.
+     */
     fun init(
         context: Context,
         onPlacesUpdated: (List<Place>) -> Unit,
@@ -87,6 +99,7 @@ object FirebaseSyncManager {
         }.getOrDefault(false)
     }
 
+    /** Birim testlerinde ağ çağrısı yapılmadan deterministik test yürütmek için Firebase'i devre dışı bırakır. */
     internal fun disableForTesting() {
         stopListeners()
         isFirebaseEnabled = false
@@ -97,6 +110,7 @@ object FirebaseSyncManager {
         return runCatching { FirebaseAuth.getInstance() }.getOrNull()
     }
 
+    /** Projenin özel adlandırılmış Enterprise Firestore veritabanı (`sehir-rehberi-db`) örneğini döndürür. */
     private fun getFirestore(): FirebaseFirestore? {
         if (!isFirebaseEnabled) return null
         return runCatching {
@@ -104,19 +118,32 @@ object FirebaseSyncManager {
         }.getOrNull()
     }
 
+    /** Aktif Firebase oturumundaki kullanıcının benzersiz UID değerini döndürür. */
     fun currentFirebaseUid(): String? = getAuth()?.currentUser?.uid
 
+    /**
+     * Uygulamadaki kullanıcı adını (örn. "demo") Firebase Authentication'ın beklediği
+     * geçerli e-posta biçimine ("demo@sehirrehberi.app") dönüştürür.
+     */
     internal fun usernameToEmail(username: String): String {
         val clean = username.trim().lowercase(Locale.US)
             .replace(Regex("[^a-z0-9._-]"), "_")
         return "$clean$USERNAME_EMAIL_DOMAIN"
     }
 
+    /**
+     * 4 karakterli demo parolalarının ("1234") Firebase Authentication'ın en az 6 karakterlik
+     * güvenlik kuralını sorunsuz karşılaması için deterministik sonek ekler.
+     */
     internal fun toFirebasePassword(rawPassword: String): String {
-        // Ensures 4+ char passwords (including demo/1234) meet Firebase Auth's 6-char minimum
         return "$rawPassword$PASSWORD_PAD_SUFFIX"
     }
 
+    /**
+     * Kullanıcı adı ve parola ile Firebase Authentication oturumu açar.
+     * Hazır demo hesapları (`demo`, `ayse`) bulutta henüz oluşturulmadıysa ilk girişte otomatik oluşturur
+     * ve ardından gerçek zamanlı Firestore dinleyicilerini başlatır.
+     */
     suspend fun login(
         username: String,
         password: String,
@@ -144,7 +171,7 @@ object FirebaseSyncManager {
                 (ex is FirebaseAuthException && ex.errorCode in setOf("ERROR_USER_NOT_FOUND", "ERROR_INVALID_CREDENTIAL"))
 
             if (isDemoAccount && isNotFoundOrInvalid) {
-                // Auto-provision built-in demo accounts on first cloud login
+                // Hazır demo hesaplarını bulut veritabanında ilk kullanımda otomatik oluşturur.
                 try {
                     val created = auth.createUserWithEmailAndPassword(email, fbPassword).await()
                     val uid = created.user?.uid
@@ -174,6 +201,10 @@ object FirebaseSyncManager {
         }
     }
 
+    /**
+     * Yeni kullanıcı hesabı oluşturur, `/users/{uid}` profil belgesini Firestore'a yazar ve
+     * anlık senkronizasyon dinleyicilerini başlatır.
+     */
     suspend fun register(
         username: String,
         password: String,
@@ -204,16 +235,22 @@ object FirebaseSyncManager {
         }
     }
 
+    /** Uygulama yeniden açıldığında aktif Firebase oturumu varsa dinleyicileri kaldığı yerden başlatır. */
     fun resumeSessionIfSignedIn() {
         val uid = currentFirebaseUid() ?: return
         startRealtimeListeners(uid)
     }
 
+    /** Tüm Firestore dinleyicilerini durdurur ve Firebase oturumunu sonlandırır. */
     fun signOut() {
         stopListeners()
         runCatching { getAuth()?.signOut() }
     }
 
+    /**
+     * `/users/{uid}` profil dokümanını Firestore'dan okur; henüz yoksa `firestore.rules` şemasına
+     * tam uyumlu başlangıç profil belgesini oluşturur.
+     */
     private suspend fun fetchOrCreateUserProfile(
         uid: String,
         username: String,
@@ -231,7 +268,6 @@ object FirebaseSyncManager {
                 val remoteUsername = snap.getString("username").orEmpty().ifBlank { username }
                 val remoteFullName = snap.getString("fullName").orEmpty().ifBlank { fallbackFullName }
                 val remoteCity = snap.getString("city").orEmpty().ifBlank { "İzmir" }
-                @Suppress("UNCHECKED_CAST")
                 val remoteFavs = (snap.get("favoritePlaceIds") as? List<*>)
                     ?.mapNotNull { it as? String }
                     .orEmpty()
@@ -262,10 +298,15 @@ object FirebaseSyncManager {
         }
     }
 
+    /**
+     * `places`, `reviews` ve `users/{uid}` koleksiyonlarına gerçek zamanlı `addSnapshotListener`
+     * bağlar; farklı cihazlardan eklenen mekanlar ve yorumlar anında haritaya yansır.
+     */
     fun startRealtimeListeners(uid: String) {
         val db = getFirestore() ?: return
         stopListeners()
 
+        // 1. Ortak mekanlar koleksiyonunu oluşturulma tarihine göre canlı dinle
         placesListener = db.collection(COLLECTION_PLACES)
             .orderBy("createdAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
@@ -308,6 +349,7 @@ object FirebaseSyncManager {
                 onPlacesSnapshot?.invoke(remotePlaces)
             }
 
+        // 2. Ortak değerlendirme yorumları koleksiyonunu canlı dinle
         reviewsListener = db.collection(COLLECTION_REVIEWS)
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, error ->
@@ -339,6 +381,7 @@ object FirebaseSyncManager {
                 onReviewsSnapshot?.invoke(remoteReviews)
             }
 
+        // 3. Kullanıcının kendi özel favoriler listesini canlı dinle
         userDocListener = db.collection(COLLECTION_USERS)
             .document(uid)
             .addSnapshotListener { snapshot, error ->
@@ -355,6 +398,7 @@ object FirebaseSyncManager {
             }
     }
 
+    /** Aktif tüm Firestore dinleyici kayıtlarını güvenli biçimde kaldırır. */
     fun stopListeners() {
         placesListener?.remove()
         placesListener = null
@@ -364,6 +408,7 @@ object FirebaseSyncManager {
         userDocListener = null
     }
 
+    /** Yeni eklenen veya güncellenen bir mekanı Firestore `places` koleksiyonuna kaydeder. */
     fun upsertPlace(place: Place) {
         val db = getFirestore() ?: return
         val uid = currentFirebaseUid() ?: return
@@ -395,6 +440,7 @@ object FirebaseSyncManager {
             }
     }
 
+    /** Mekanı Firestore `places` koleksiyonundan kalıcı olarak siler (sadece sahibi silebilir). */
     fun deletePlace(placeId: String) {
         val db = getFirestore() ?: return
         if (currentFirebaseUid() == null) return
@@ -406,6 +452,7 @@ object FirebaseSyncManager {
             }
     }
 
+    /** Yeni kullanıcı yorumunu Firestore `reviews` koleksiyonuna yazar. */
     fun upsertReview(review: Review) {
         val db = getFirestore() ?: return
         val uid = currentFirebaseUid() ?: return
@@ -428,6 +475,7 @@ object FirebaseSyncManager {
             }
     }
 
+    /** Kullanıcının kendi yorumunu Firestore `reviews` koleksiyonundan siler. */
     fun deleteReview(reviewId: String) {
         val db = getFirestore() ?: return
         if (currentFirebaseUid() == null) return
@@ -439,6 +487,7 @@ object FirebaseSyncManager {
             }
     }
 
+    /** Kullanıcının favori mekan kimlik listesini kendi `/users/{uid}` belgesine senkronize eder. */
     fun syncFavorites(user: User, favoriteIds: List<String>) {
         val db = getFirestore() ?: return
         val uid = currentFirebaseUid() ?: return
@@ -455,6 +504,7 @@ object FirebaseSyncManager {
             .document(uid)
             .get()
             .addOnSuccessListener { snap ->
+                // Mevcut belgenin immutable createdAt alanını koruyarak güncelleme yapar.
                 val createdAt = snap.getLong("createdAt") ?: System.currentTimeMillis()
                 val merged = payload.toMutableMap().apply { put("createdAt", createdAt) }
                 db.collection(COLLECTION_USERS)
@@ -469,6 +519,7 @@ object FirebaseSyncManager {
             }
     }
 
+    /** Firestore izin veya bağlantı hatalarını yapılandırılmış JSON biçiminde Logcat'e yazar. */
     private fun logStructuredFirestoreError(operationType: String, path: String, error: Throwable) {
         val user = getAuth()?.currentUser
         val info = JSONObject().apply {

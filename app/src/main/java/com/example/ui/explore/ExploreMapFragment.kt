@@ -49,6 +49,15 @@ import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import java.util.Locale
 
+/**
+ * Ekran 2 — Keşfet / Harita Görünümü Ekranı (ExploreMapScreen).
+ *
+ * Uygulamanın ana ekranıdır. OSMDroid haritası üzerinde kullanıcının canlı GPS konumunu merkez alır,
+ * çevredeki mekan ve etkinlikleri kategorilerine özel vektör pin ikonlarıyla gösterir.
+ * Üstte arama çubuğu (SearchView), gelişmiş Filtrele & Sırala alt sayfası, harita/liste görünüm
+ * değiştiricisi ve kategori filtre çipleri (ChipGroup); altta ise seçilen pine ait tıklanabilir
+ * özet bilgi kartı bulunur. Ekran çevrildiğinde kamera konumu, arama ve filtreler korunur.
+ */
 class ExploreMapFragment : Fragment() {
 
     private var _binding: FragmentExploreMapBinding? = null
@@ -60,6 +69,7 @@ class ExploreMapFragment : Fragment() {
     private var locationFallbackNotified = false
     private var shouldCenterOnNextFix = false
 
+    // Çalışma zamanı GPS konum izni (FINE / COARSE) isteği sonucu işleyicisi
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -93,12 +103,14 @@ class ExploreMapFragment : Fragment() {
         setupButtons()
         observeViewModel()
 
-        // Center on the user's live GPS location on initial launch (without overriding panned map on rotation)
+        // İlk açılışta kullanıcının güncel GPS konumunu alıp haritayı merkezler;
+        // ekran çevirmelerinde kullanıcının kaydırdığı harita konumunu bozmaz.
         if (savedInstanceState == null && !viewModel.hasCenteredOnInitialGps) {
             requestOrFetchLocation(centerCamera = true, showSuccessToast = false)
         }
     }
 
+    /** Ekran döndürme sonrası kaydedilmiş harita merkezini ve yakınlaştırma düzeyini geri yükler. */
     private fun restoreCameraFromBundle(savedInstanceState: Bundle?) {
         savedInstanceState?.let {
             if (it.containsKey(KEY_CAM_LAT) && it.containsKey(KEY_CAM_LNG)) {
@@ -111,6 +123,7 @@ class ExploreMapFragment : Fragment() {
         }
     }
 
+    /** Üst arama çubuğu ve çiplerin durum çubuğuyla çakışmaması için üst inset uygular. */
     private fun applyInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.topOverlayContainer) { overlay, insets ->
             val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
@@ -119,6 +132,7 @@ class ExploreMapFragment : Fragment() {
         }
     }
 
+    /** OSMDroid harita bileşenini çoklu dokunma (pinch-to-zoom) ve son kamera durumuyla yapılandırır. */
     private fun setupMap() {
         binding.mapView.apply {
             setTileSource(TileSourceFactory.MAPNIK)
@@ -136,8 +150,8 @@ class ExploreMapFragment : Fragment() {
         }
     }
 
+    /** Arama çubuğu (SearchView) ve tek seçimli kategori filtre çiplerini (ChipGroup) ViewModel ile senkronize eder. */
     private fun setupSearchAndChips() {
-        // Restore query text across rotations without triggering redundant resets
         val existingQuery = viewModel.searchQuery.value.orEmpty()
         if (existingQuery.isNotEmpty()) {
             binding.searchViewPlaces.setQuery(existingQuery, false)
@@ -156,7 +170,7 @@ class ExploreMapFragment : Fragment() {
             }
         })
 
-        // Sync initial checked chip from ViewModel
+        // Ekran çevrildiğinde seçili kategori çipini ViewModel durumundan geri işaretler.
         val checkedChipId = when (viewModel.selectedCategory.value) {
             null -> R.id.chip_all
             PlaceCategory.KAFE -> R.id.chip_kafe
@@ -181,6 +195,7 @@ class ExploreMapFragment : Fragment() {
         }
     }
 
+    /** Liste görünümü modu için RecyclerView ve PlaceAdapter bileşenini hazırlar. */
     private fun setupListRecyclerView() {
         listAdapter = PlaceAdapter(
             showDeleteAction = false,
@@ -202,6 +217,7 @@ class ExploreMapFragment : Fragment() {
         }
     }
 
+    /** Filtre, liste/harita geçişi, konum paylaşımı, GPS odaklama, + mekan ekleme ve özet kart düğmelerini bağlar. */
     private fun setupButtons() {
         binding.btnFilterSort.setOnClickListener {
             showFilterSortBottomSheet()
@@ -211,6 +227,7 @@ class ExploreMapFragment : Fragment() {
             viewModel.toggleExploreViewMode()
         }
 
+        // Kullanıcının canlı GPS konumunu örtülü intent (ACTION_SEND) ile harici uygulamalarda paylaşır.
         binding.fabShareLocation.setOnClickListener {
             val (lat, lng) = viewModel.userLocation.value
             val displayName = viewModel.currentUser.value?.fullName
@@ -221,6 +238,7 @@ class ExploreMapFragment : Fragment() {
             requestOrFetchLocation(centerCamera = true, showSuccessToast = true)
         }
 
+        // Haritadaki + düğmesine basıldığında Yeni Mekan Ekleme ekranını açar.
         binding.fabAddPlace.setOnClickListener {
             viewModel.startAddingNewPlace()
             findNavController().navigate(R.id.action_explore_to_add)
@@ -230,7 +248,7 @@ class ExploreMapFragment : Fragment() {
             viewModel.selectPreviewPlace(null)
         }
 
-        // Clicking anywhere on the bottom summary card opens the detail screen
+        // Alt özet kartın herhangi bir yerine tıklandığında mekan detay ekranına geçer.
         binding.cardPlacePreview.setOnClickListener {
             val previewId = viewModel.selectedPreviewPlaceId.value ?: return@setOnClickListener
             navigateToDetail(previewId)
@@ -254,6 +272,10 @@ class ExploreMapFragment : Fragment() {
         updateFilterButtonTint()
     }
 
+    /**
+     * Sıralama (RadioGroup), maksimum mesafe (Material Slider 1–25 km) ve yalnızca favoriler
+     * (MaterialSwitch) seçeneklerini sunan BottomSheetDialog penceresini açar.
+     */
     private fun showFilterSortBottomSheet() {
         val dialog = BottomSheetDialog(requireContext())
         val sheetBinding = BottomSheetFilterSortBinding.inflate(layoutInflater)
@@ -307,6 +329,7 @@ class ExploreMapFragment : Fragment() {
         }
     }
 
+    /** Aktif bir gelişmiş filtre varsa filtre simgesini dikkat çekici kiremit rengine boyar. */
     private fun updateFilterButtonTint() {
         val colorRes = if (viewModel.hasActiveAdvancedFilters()) {
             R.color.terracotta_secondary
@@ -319,6 +342,7 @@ class ExploreMapFragment : Fragment() {
         )
     }
 
+    /** ViewModel üzerindeki mekan listesi, seçili pin, görünüm modu ve GPS konum akışlarını gözlemler. */
     private fun observeViewModel() {
         viewModel.filteredPlaces.observe(viewLifecycleOwner) { items ->
             listAdapter.submitList(items)
@@ -351,6 +375,7 @@ class ExploreMapFragment : Fragment() {
             }
         }
 
+        // Kullanıcının GPS konumu değiştikçe haritadaki mavi konum işaretçisini anlık günceller.
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.userLocation.collect {
@@ -363,12 +388,16 @@ class ExploreMapFragment : Fragment() {
         }
     }
 
+    /**
+     * Harita üzerindeki boş alana tıklama katmanını, kullanıcı GPS işaretçisini ve
+     * filtrelenmiş tüm mekanların kategoriye özel vektör pinlerini yeniden çizer.
+     */
     private fun renderMapMarkers(items: List<PlaceUiItem>, selectedPlaceId: String?) {
         val map = _binding?.mapView ?: return
         val ctx = context ?: return
         map.overlays.clear()
 
-        // Tap anywhere on empty map to dismiss bottom summary card
+        // Haritada boş bir yere dokunulduğunda alt özet kartını kapatır.
         val tapOverlay = MapEventsOverlay(object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
                 if (viewModel.selectedPreviewPlaceId.value != null) {
@@ -382,7 +411,7 @@ class ExploreMapFragment : Fragment() {
         })
         map.overlays.add(tapOverlay)
 
-        // Draw user's current position marker
+        // Kullanıcının mevcut GPS konum noktasını çizer.
         val (userLat, userLng) = viewModel.userLocation.value
         val userMarker = Marker(map).apply {
             position = GeoPoint(userLat, userLng)
@@ -393,7 +422,7 @@ class ExploreMapFragment : Fragment() {
         }
         map.overlays.add(userMarker)
 
-        // Draw distinct category-specific markers for all filtered places
+        // Filtrelenmiş her mekan için kendi kategorisine özel renkli ve ikonlu pin oluşturur.
         items.forEach { uiItem ->
             val place = uiItem.place
             val isSelected = place.id == selectedPlaceId
@@ -415,6 +444,7 @@ class ExploreMapFragment : Fragment() {
         map.invalidate()
     }
 
+    /** Seçili pine ait alt özet bilgi kartını (fotoğraf, kategori, puan, mesafe, favori) günceller. */
     private fun updatePreviewCard() {
         val isListMode = viewModel.isListViewMode.value == true
         val item = viewModel.getPreviewPlaceItem()
@@ -457,6 +487,7 @@ class ExploreMapFragment : Fragment() {
         findNavController().navigate(R.id.action_explore_to_detail)
     }
 
+    /** Konum izni verilmişse GPS koordinatını okur, verilmemişse çalışma zamanı izni ister. */
     private fun requestOrFetchLocation(centerCamera: Boolean, showSuccessToast: Boolean) {
         shouldCenterOnNextFix = showSuccessToast
         val fineGranted = ContextCompat.checkSelfPermission(
@@ -480,6 +511,7 @@ class ExploreMapFragment : Fragment() {
         }
     }
 
+    /** FusedLocationProviderClient üzerinden canlı GPS konumunu (veya son bilinen konumu) alır. */
     @SuppressLint("MissingPermission")
     private fun fetchCurrentLocation(centerCamera: Boolean, showSuccessToast: Boolean) {
         val tokenSource = CancellationTokenSource()
@@ -519,6 +551,7 @@ class ExploreMapFragment : Fragment() {
         }
     }
 
+    /** Konum izni reddedildiğinde veya GPS alınamadığında haritayı İzmir merkeze odaklayarak çalışmayı sürdürür. */
     private fun applyIzmirFallback(showMessage: Boolean) {
         if (!isAdded || _binding == null) return
         viewModel.hasCenteredOnInitialGps = true
@@ -550,6 +583,7 @@ class ExploreMapFragment : Fragment() {
         binding.mapView.onPause()
     }
 
+    /** Ekran çevrilmeden önce mevcut harita merkezini ve zoom seviyesini Bundle'a kaydeder. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         _binding?.mapView?.let { map ->

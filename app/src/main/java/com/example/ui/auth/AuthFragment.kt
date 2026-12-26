@@ -20,6 +20,14 @@ import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.launch
 
+/**
+ * Ekran 1 — Giriş / Kayıt Ekranı (AuthScreen).
+ *
+ * Kullanıcıların kullanıcı adı ve şifre ile giriş yapabilmesini, yeni hesap oluşturabilmesini
+ * veya tek dokunuşla hazır demo hesabıyla (demo / 1234) uygulamayı test edebilmesini sağlar.
+ * Yatay ekran için özel `layout-land/fragment_auth.xml` düzeni kullanır ve form alanlarını
+ * `onSaveInstanceState` ile ekran çevirmelerinde korur.
+ */
 class AuthFragment : Fragment() {
 
     private var _binding: FragmentAuthBinding? = null
@@ -47,6 +55,7 @@ class AuthFragment : Fragment() {
         setupButtons()
     }
 
+    /** Üst durum çubuğu ve alt sistem gezinme çubuğu boşluklarını kenardan kenara düzen için uygular. */
     private fun applyInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.authScrollRoot) { root, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -56,6 +65,7 @@ class AuthFragment : Fragment() {
         }
     }
 
+    /** "Giriş Yap" ve "Kayıt Ol" sekmelerini kurar; ekran döndürüldüğünde seçili sekmeyi geri yükler. */
     private fun setupTabs(savedInstanceState: Bundle?) {
         val restoredTab = savedInstanceState?.getInt(KEY_AUTH_TAB, viewModel.authSelectedTabIndex)
             ?: viewModel.authSelectedTabIndex
@@ -74,6 +84,7 @@ class AuthFragment : Fragment() {
         updateModeUi(register = restoredTab == 1)
     }
 
+    /** Kayıt modunda isteğe bağlı "Ad Soyad" alanını gösterir ve buton metnini günceller. */
     private fun updateModeUi(register: Boolean) {
         isRegisterMode = register
         binding.tilFullname.visibility = if (register) View.VISIBLE else View.GONE
@@ -83,6 +94,7 @@ class AuthFragment : Fragment() {
         clearFieldErrors()
     }
 
+    /** Ekran çevirmelerinde yazılan form metinlerini geri yükler ve yazarken hata mesajlarını temizler. */
     private fun setupInputs(savedInstanceState: Bundle?) {
         savedInstanceState?.let {
             binding.etUsername.setText(it.getString(KEY_USERNAME, ""))
@@ -94,6 +106,7 @@ class AuthFragment : Fragment() {
         binding.etPassword.doAfterTextChanged { binding.tilPassword.error = null }
     }
 
+    /** Ana giriş/kayıt düğmesi ile Hızlı Demo Giriş düğmesinin tıklama olaylarını bağlar. */
     private fun setupButtons() {
         binding.btnAuthSubmit.setOnClickListener {
             submitAuthForm()
@@ -125,12 +138,14 @@ class AuthFragment : Fragment() {
         }
     }
 
+    /** Ağ isteği sürerken çift tıklamayı önlemek için butonları geçici olarak devre dışı bırakır. */
     private fun setLoadingState(loading: Boolean) {
         isSubmitting = loading
         binding.btnAuthSubmit.isEnabled = !loading
         binding.btnDemoLogin.isEnabled = !loading
     }
 
+    /** Form alanlarını doğrular ve seçili moda göre Firebase + yerel giriş/kayıt işlemini yürütür. */
     private fun submitAuthForm() {
         if (isSubmitting) return
         clearFieldErrors()
@@ -196,6 +211,7 @@ class AuthFragment : Fragment() {
         binding.tilFullname.error = null
     }
 
+    /** Ekran çevrilmeden önce aktif sekme ve girilen form verilerini Bundle içine kaydeder. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         _binding?.let { b ->

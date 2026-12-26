@@ -21,6 +21,14 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 
+/**
+ * Ekran 5 — Kaydedilenler ve Profil Ekranı (SavedPlacesScreen).
+ *
+ * Kullanıcının profil bilgilerini ve istatistiklerini (kayıtlı, eklenen, yorum sayısı) gösterir;
+ * "Kaydedilenler" sekmesinde favoriye aldığı mekanları çevrimdışı listeler, "Eklediklerim"
+ * sekmesinde ise kendi eklediği noktaları düzenleme ve onay dialoguyla silme imkanı sunar.
+ * Katlanabilir AppBarLayout yapısı sayesinde yatay ekranda da rahatça kaydırılabilir.
+ */
 class SavedPlacesFragment : Fragment() {
 
     private var _binding: FragmentSavedPlacesBinding? = null
@@ -57,6 +65,7 @@ class SavedPlacesFragment : Fragment() {
         }
     }
 
+    /** "Kaydedilenler" ve "Eklediklerim" sekmeleri için iki ayrı PlaceAdapter örneği hazırlar. */
     private fun setupAdapters() {
         favoritesAdapter = PlaceAdapter(
             showDeleteAction = false,
@@ -75,6 +84,7 @@ class SavedPlacesFragment : Fragment() {
         binding.rvSavedPlaces.layoutManager = LinearLayoutManager(requireContext())
     }
 
+    /** TabLayout sekmelerini kurar ve ekran döndürmede aktif sekme indeksini geri yükler. */
     private fun setupTabs(savedInstanceState: Bundle?) {
         val restoredTab = savedInstanceState?.getInt(KEY_SAVED_TAB, viewModel.savedSelectedTabIndex)
             ?: viewModel.savedSelectedTabIndex
@@ -93,6 +103,7 @@ class SavedPlacesFragment : Fragment() {
         renderActiveTab()
     }
 
+    /** Profil kartındaki "Konumumu Paylaş" (örtülü intent) ve "Çıkış Yap" düğmelerini bağlar. */
     private fun setupProfileActions() {
         binding.btnProfileShareLocation.setOnClickListener {
             val (lat, lng) = viewModel.userLocation.value
@@ -106,6 +117,7 @@ class SavedPlacesFragment : Fragment() {
         }
     }
 
+    /** Kullanıcı profili, favoriler ve eklenen mekanlar LiveData akışlarını canlı izler. */
     private fun observeData() {
         viewModel.currentUser.observe(viewLifecycleOwner) { user ->
             if (user == null) return@observe
@@ -136,6 +148,7 @@ class SavedPlacesFragment : Fragment() {
         }
     }
 
+    /** Seçili sekmeye göre RecyclerView adaptörünü ve boş durum mesajını günceller. */
     private fun renderActiveTab() {
         val showingFavorites = viewModel.savedSelectedTabIndex == 0
         if (showingFavorites) {
@@ -162,6 +175,7 @@ class SavedPlacesFragment : Fragment() {
         findNavController().navigate(R.id.action_saved_to_detail)
     }
 
+    /** Seçilen mekanı düzenleme modunda AddPlaceFragment ekranında açar. */
     private fun editPlace(item: PlaceUiItem) {
         viewModel.startEditingPlace(item.place)
         findNavController().navigate(R.id.action_saved_to_add)
@@ -176,6 +190,7 @@ class SavedPlacesFragment : Fragment() {
         ).show()
     }
 
+    /** Yanlışlıkla silmeyi önlemek için MaterialAlertDialogBuilder ile onay penceresi gösterir. */
     private fun confirmDeletePlace(item: PlaceUiItem) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.saved_delete_confirm_title)

@@ -16,8 +16,11 @@ import java.util.UUID
 import kotlin.math.roundToInt
 
 /**
- * Offline-first repository backed by in-memory ArrayLists + SharedPreferences/Gson
- * and synchronized in real time with Firebase Auth & Cloud Firestore (`sehir-rehberi-db`).
+ * Uygulamanın çevrimdışı öncelikli (offline-first) merkezi veri deposu.
+ *
+ * Bellek içi ArrayList koleksiyonları ile hızlı erişim sağlar, SharedPreferences + Gson ile
+ * internet yokken bile kullanıcı hesaplarını, favorileri, mekanları ve yorumları saklar;
+ * internet bağlantısı olduğunda FirebaseSyncManager üzerinden Cloud Firestore ile canlı senkronize olur.
  */
 object AppRepository {
 
@@ -35,6 +38,7 @@ object AppRepository {
     private var prefs: SharedPreferences? = null
     private var initialized = false
 
+    /** Uygulama genelinde kullanılan bellek içi veri listeleri (ArrayList). */
     val users: ArrayList<User> = arrayListOf()
     val places: ArrayList<Place> = arrayListOf()
     val reviews: ArrayList<Review> = arrayListOf()
@@ -46,15 +50,18 @@ object AppRepository {
     private val editedSeededPlaces: MutableMap<String, Place> = mutableMapOf()
     private val changeListeners: MutableList<() -> Unit> = mutableListOf()
 
+    /** Aktif oturum açmış kullanıcı (oturum yoksa null). */
     var currentUser: User? = null
         private set
 
+    /** ViewModel gibi gözlemcilerin gerçek zamanlı bulut değişikliklerinden haberdar olmasını sağlar. */
     fun addChangeListener(listener: () -> Unit) {
         if (!changeListeners.contains(listener)) {
             changeListeners.add(listener)
         }
     }
 
+    /** Kayıtlı veri değişikliği dinleyicisini temizler. */
     fun removeChangeListener(listener: () -> Unit) {
         changeListeners.remove(listener)
     }
@@ -63,6 +70,10 @@ object AppRepository {
         changeListeners.toList().forEach { it.invoke() }
     }
 
+    /**
+     * Depoyu uygulama başlangıcında bir kez başlatır: hazır demo verilerini yükler,
+     * cihazda kayıtlı kullanıcı değişikliklerini geri getirir ve Firebase senkronizasyonunu açar.
+     */
     fun init(context: Context) {
         if (initialized) return
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -81,6 +92,7 @@ object AppRepository {
         initialized = true
     }
 
+    /** Birim ve Robolectric testleri için depo durumunu temiz ve izole biçimde sıfırlar. */
     internal fun resetForTesting(context: Context, clearPrefs: Boolean = true) {
         FirebaseSyncManager.disableForTesting()
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -105,6 +117,7 @@ object AppRepository {
         loadPersistedState()
     }
 
+    /** Proje kontrolünün hızlı yapılabilmesi için hazır 2 demo kullanıcı hesabı oluşturur. */
     private fun seedDemoUsers() {
         users.clear()
         users.add(
@@ -125,6 +138,10 @@ object AppRepository {
         )
     }
 
+    /**
+     * 5 farklı kategoriye dağılmış 10 adet hazır İzmir mekan ve etkinlik noktasını oluşturur.
+     * Gerçek İzmir GPS koordinatları kullanılarak mesafe ve harita testlerinin anlamlı olması sağlanır.
+     */
     private fun seedDemoPlaces() {
         places.clear()
         val cafeImg = R.drawable.img_izmir_cafe_1797860606832
@@ -258,6 +275,7 @@ object AppRepository {
         )
     }
 
+    /** Her mekanın ilk açılışta dolu ortalama puan ve yorum listesiyle görünmesi için 20 hazır yorum ekler. */
     private fun seedDemoReviews() {
         reviews.clear()
         reviews.addAll(
@@ -295,9 +313,11 @@ object AppRepository {
         )
     }
 
+    /** SharedPreferences içindeki JSON kayıtlarını okuyarak çevrimdışı durumları geri yükler. */
     private fun loadPersistedState() {
         val sp = prefs ?: return
 
+        // 1. Yeni kayıt olan kullanıcı hesaplarını geri yükle
         val usersJson = sp.getString(KEY_REGISTERED_USERS, null)
         if (usersJson != null) {
             runCatching {
@@ -311,6 +331,7 @@ object AppRepository {
             }
         }
 
+        // 2. Kullanıcı bazlı favoriler haritasını geri yükle (ilk açılışta demo favorileri ata)
         val favJson = sp.getString(KEY_FAVORITES_MAP, null)
         if (favJson != null) {
             runCatching {
@@ -325,6 +346,7 @@ object AppRepository {
             persistFavorites()
         }
 
+        // 3. Silinmiş hazır mekan kimliklerini uygula
         val deletedPlacesJson = sp.getString(KEY_DELETED_PLACE_IDS, null)
         if (deletedPlacesJson != null) {
             runCatching {
@@ -336,6 +358,7 @@ object AppRepository {
             }
         }
 
+        // 4. Düzenlenmiş hazır mekan güncellemelerini uygula
         val editedPlacesJson = sp.getString(KEY_EDITED_PLACES, null)
         if (editedPlacesJson != null) {
             runCatching {
@@ -352,6 +375,7 @@ object AppRepository {
             }
         }
 
+        // 5. Kullanıcıların eklediği özel mekanları listeye ekle
         val customPlacesJson = sp.getString(KEY_USER_PLACES, null)
         if (customPlacesJson != null) {
             runCatching {
@@ -365,6 +389,7 @@ object AppRepository {
             }
         }
 
+        // 6. Silinmiş yorumları filtrele
         val deletedReviewsJson = sp.getString(KEY_DELETED_REVIEW_IDS, null)
         if (deletedReviewsJson != null) {
             runCatching {
@@ -380,6 +405,7 @@ object AppRepository {
             reviews.removeAll { deletedPlaceIds.contains(it.placeId) }
         }
 
+        // 7. Kullanıcıların eklediği yorumları geri yükle
         val customReviewsJson = sp.getString(KEY_USER_REVIEWS, null)
         if (customReviewsJson != null) {
             runCatching {
@@ -396,6 +422,7 @@ object AppRepository {
             }
         }
 
+        // 8. Önceki aktif kullanıcı oturumunu geri yükle
         val savedUsername = sp.getString(KEY_CURRENT_USER, null)
         if (!savedUsername.isNullOrBlank()) {
             currentUser = users.find { it.username.equals(savedUsername, ignoreCase = true) }
@@ -403,8 +430,8 @@ object AppRepository {
         }
     }
 
+    /** Firestore'dan gelen güncel mekan listesini yerel hazır mekanlarla birleştirip arayüzü yeniler. */
     private fun applyRemotePlaces(remotePlaces: List<Place>) {
-        // Keep seeded places (not deleted) plus authoritative remote cloud places
         val existingLocalUris = places.associate { it.id to it.imageUris }
         val seeded = places.filter { !it.id.startsWith("user_place_") }
 
@@ -428,6 +455,7 @@ object AppRepository {
         notifyDataChanged()
     }
 
+    /** Firestore'dan gelen güncel yorum listesini yerel hazır yorumlarla birleştirir. */
     private fun applyRemoteReviews(remoteReviews: List<Review>) {
         val seeded = reviews.filter { !it.id.startsWith("user_rev_") }
         reviews.clear()
@@ -445,6 +473,7 @@ object AppRepository {
         notifyDataChanged()
     }
 
+    /** Firestore'daki kullanıcı favori listesini yerel çevrimdışı önbellekle eşitler. */
     private fun applyRemoteFavorites(remoteFavs: List<String>) {
         val username = currentUser?.username ?: return
         favoritesByUser[username] = ArrayList(remoteFavs.distinct().take(200))
@@ -505,6 +534,10 @@ object AppRepository {
         prefs?.edit()?.putString(KEY_CURRENT_USER, localCopy.username)?.apply()
     }
 
+    /**
+     * Önce Firebase Authentication ile giriş yapmayı dener; internet bağlantısı yoksa
+     * yerel kullanıcı listesine düşerek çevrimdışı oturum açma desteği sunar.
+     */
     suspend fun loginWithCloud(username: String, password: String): FirebaseAuthOutcome {
         val clean = username.trim().lowercase(Locale.US)
         val demoFullName = when {
@@ -522,7 +555,6 @@ object AppRepository {
             if (outcome.failureReason == AuthFailureReason.INVALID_CREDENTIALS) {
                 return outcome
             }
-            // Fall back to offline cache on network outage
         }
 
         val localUser = login(username, password)
@@ -533,6 +565,10 @@ object AppRepository {
         }
     }
 
+    /**
+     * Önce Firebase Authentication üzerinde yeni hesap oluşturur; ağ erişimi yoksa
+     * yerel kayıt akışıyla kullanıcıyı cihazda kalıcı olarak kaydeder.
+     */
     suspend fun registerWithCloud(username: String, password: String, fullName: String): FirebaseAuthOutcome {
         val clean = username.trim().lowercase(Locale.US)
         if (FirebaseSyncManager.isFirebaseEnabled) {
@@ -544,7 +580,6 @@ object AppRepository {
             if (outcome.failureReason == AuthFailureReason.USERNAME_TAKEN) {
                 return outcome
             }
-            // Fall back to local offline registration on network outage
         }
 
         val localUser = register(username, password, fullName)
@@ -555,6 +590,7 @@ object AppRepository {
         }
     }
 
+    /** Yerel kullanıcı listesinde kullanıcı adı ve şifre doğrulaması yapar. */
     fun login(username: String, password: String): User? {
         val found = users.find {
             it.username.equals(username.trim(), ignoreCase = true) && it.password == password
@@ -567,6 +603,7 @@ object AppRepository {
         return found
     }
 
+    /** Benzersiz kullanıcı adıyla yeni yerel hesap oluşturur ve SharedPreferences'a kaydeder. */
     fun register(username: String, password: String, fullName: String): User? {
         val cleanUsername = username.trim().lowercase(Locale.getDefault())
         if (users.any { it.username.equals(cleanUsername, ignoreCase = true) }) {
@@ -588,6 +625,7 @@ object AppRepository {
         return newUser
     }
 
+    /** Hem Firebase oturumunu hem de yerel aktif kullanıcı bilgisini sonlandırır. */
     fun logout() {
         FirebaseSyncManager.signOut()
         currentUser = null
@@ -595,10 +633,9 @@ object AppRepository {
         prefs?.edit()?.remove(KEY_CURRENT_USER)?.apply()
     }
 
-    fun isFavorite(placeId: String): Boolean {
-        return favorites.contains(placeId)
-    }
+    fun isFavorite(placeId: String): Boolean = favorites.contains(placeId)
 
+    /** Mekanın favori durumunu değiştirir, çevrimdışı kaydeder ve Firestore'a senkronize eder. */
     fun toggleFavorite(placeId: String): Boolean {
         val user = currentUser ?: return false
         val userFavs = favoritesByUser.getOrPut(user.username) { arrayListOf() }
@@ -619,16 +656,19 @@ object AppRepository {
 
     fun getPlaceById(placeId: String): Place? = places.find { it.id == placeId }
 
+    /** Bir mekana ait tüm yorumları en yeniden en eskiye sıralı olarak döndürür. */
     fun getReviewsForPlace(placeId: String): List<Review> {
         return reviews.filter { it.placeId == placeId }.sortedByDescending { it.timestamp }
     }
 
+    /** Bir mekanın tüm değerlendirmelerinden ortalama yıldız puanını hesaplar. */
     fun getAverageRating(placeId: String): Float {
         val placeReviews = reviews.filter { it.placeId == placeId }
         if (placeReviews.isEmpty()) return 0f
         return placeReviews.map { it.rating }.average().toFloat()
     }
 
+    /** Detay ekranındaki 5★–1★ ProgressBar puan dağılımı kartı için yıldız sayılarını hesaplar. */
     fun getRatingDistribution(placeId: String): Map<Int, Int> {
         val counts = linkedMapOf(5 to 0, 4 to 0, 3 to 0, 2 to 0, 1 to 0)
         reviews.filter { it.placeId == placeId }.forEach { review ->
@@ -638,6 +678,7 @@ object AppRepository {
         return counts
     }
 
+    /** Yeni yıldız puanı ve yorum ekler; hem yerel önbelleğe hem Firestore'a yazar. */
     fun addReview(placeId: String, rating: Float, comment: String): Review {
         val author = currentUser?.username ?: "demo"
         val uid = FirebaseSyncManager.currentFirebaseUid() ?: currentUser?.id.orEmpty()
@@ -658,6 +699,7 @@ object AppRepository {
         return review
     }
 
+    /** Yalnızca yorumun sahibinin kendi değerlendirmesini silmesine izin verir. */
     fun deleteReview(reviewId: String): Boolean {
         val target = reviews.find { it.id == reviewId } ?: return false
         val activeUsername = currentUser?.username ?: return false
@@ -680,6 +722,7 @@ object AppRepository {
         return removed
     }
 
+    /** Yeni bir mekan/etkinlik noktası oluşturur, yerel depoya kaydeder ve buluta gönderir. */
     fun addPlace(
         title: String,
         category: PlaceCategory,
@@ -714,6 +757,7 @@ object AppRepository {
         return place
     }
 
+    /** Kullanıcının daha önce eklediği bir mekanı günceller ve değişikliği hem yerel hem bulutta kalıcı kılar. */
     fun updatePlace(
         placeId: String,
         title: String,
@@ -756,6 +800,7 @@ object AppRepository {
         return updated
     }
 
+    /** Mekanı, ilişkili yorumlarını ve favori kayıtlarını hem cihazdan hem Firestore'dan siler. */
     fun deletePlace(placeId: String): Boolean {
         val removed = places.removeAll { it.id == placeId }
         if (removed) {
@@ -777,6 +822,7 @@ object AppRepository {
         return removed
     }
 
+    /** Profil istatistik kartı için kullanıcının toplam yorum sayısını döndürür. */
     fun getUserReviewCount(username: String): Int {
         return reviews.count { it.username.equals(username, ignoreCase = true) }
     }

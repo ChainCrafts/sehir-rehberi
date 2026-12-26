@@ -15,6 +15,13 @@ import com.example.model.PlaceUiItem
 import com.example.util.GeoUtils
 import java.util.Locale
 
+/**
+ * Keşfet (Liste Görünümü), Kaydedilenler ve Eklediklerim ekranlarındaki mekan kartlarını
+ * verimli biçimde listeleyen RecyclerView ListAdapter sınıfı.
+ * DiffUtil sayesinde yalnızca değişen kartlar yeniden çizilir.
+ *
+ * @property showDeleteAction true olduğunda kullanıcının kendi eklediği mekanlarda Düzenle ve Sil düğmeleri gösterilir.
+ */
 class PlaceAdapter(
     private val showDeleteAction: Boolean = false,
     private val onPlaceClick: (PlaceUiItem) -> Unit,
@@ -36,6 +43,7 @@ class PlaceAdapter(
         holder.bind(getItem(position))
     }
 
+    /** Tek bir mekan kartının görsel, kategori, puan, mesafe ve aksiyon düğmelerini bağlar. */
     inner class PlaceViewHolder(
         private val binding: ItemPlaceCardBinding
     ) : RecyclerView.ViewHolder(binding.root) {
@@ -44,12 +52,14 @@ class PlaceAdapter(
             val ctx = binding.root.context
             val place = item.place
 
+            // Mekan kapak görselini Coil ile yumuşak geçiş (crossfade) eşliğinde yükler.
             binding.imgPlaceCard.load(place.getPrimaryImageSource()) {
                 crossfade(true)
                 placeholder(place.category.defaultImageRes)
                 error(place.category.defaultImageRes)
             }
 
+            // Kategori rozeti rengini ve etiketini mekanın kategorisine göre boyar.
             binding.tvItemCategory.text = ctx.getString(place.category.labelRes)
             binding.tvItemCategory.backgroundTintList = ColorStateList.valueOf(
                 ContextCompat.getColor(ctx, place.category.colorRes)
@@ -63,6 +73,7 @@ class PlaceAdapter(
             }
             binding.tvItemDistance.text = GeoUtils.formatDistance(ctx, item.distanceKm)
 
+            // Favori kalp simgesini aktif/pasif duruma göre günceller.
             binding.btnItemFavorite.setImageResource(
                 if (item.isFavorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite_outline
             )
@@ -70,6 +81,7 @@ class PlaceAdapter(
                 if (item.isFavorite) R.string.detail_favorite_remove else R.string.detail_favorite_add
             )
 
+            // "Eklediklerim" sekmesinde Düzenle ve Sil düğmelerini görünür kılar.
             binding.btnItemEdit.visibility = if (showDeleteAction && onEditClick != null) {
                 View.VISIBLE
             } else {
@@ -89,6 +101,7 @@ class PlaceAdapter(
         }
     }
 
+    /** İki liste sürümü arasındaki farkları mekan kimliği ve içerik eşitliğiyle karşılaştırır. */
     class PlaceDiffCallback : DiffUtil.ItemCallback<PlaceUiItem>() {
         override fun areItemsTheSame(oldItem: PlaceUiItem, newItem: PlaceUiItem): Boolean {
             return oldItem.place.id == newItem.place.id

@@ -39,6 +39,15 @@ import org.osmdroid.views.overlay.Marker
 import java.io.File
 import java.io.FileOutputStream
 
+/**
+ * Ekran 4 — Yeni Mekan / Etkinlik Ekleme ve Düzenleme Ekranı (AddPlaceScreen).
+ *
+ * Harita üzerindeki + butonundan yeni mekan eklemek veya Profil > Eklediklerim sekmesinden
+ * mevcut bir mekanı düzenlemek için açılır. Etkileşimli haritada dokunarak nokta seçme,
+ * "Mevcut Konumumu Kullan" GPS butonu, Android Photo Picker (PickVisualMedia) ile fotoğraf
+ * yükleme ve kategori/açıklama doğrulaması sunar. Form verileri ViewModel taslağında
+ * tutulduğu için ekran çevirmesinde kaybolmaz.
+ */
 class AddPlaceFragment : Fragment() {
 
     private var _binding: FragmentAddPlaceBinding? = null
@@ -49,6 +58,7 @@ class AddPlaceFragment : Fragment() {
     private var pickedMarker: Marker? = null
     private var savedZoomLevel = 14.5
 
+    // Modern Android Photo Picker ile izin istemeden galeriden fotoğraf seçme başlatıcısı
     private val pickPhotoLauncher = registerForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
@@ -59,6 +69,7 @@ class AddPlaceFragment : Fragment() {
         }
     }
 
+    // "Mevcut Konumumu Kullan" tıklandığında GPS izni talep eden başlatıcı
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -110,6 +121,7 @@ class AddPlaceFragment : Fragment() {
         }
     }
 
+    /** ViewModel içindeki AddPlaceDraft taslağını (yeni ekleme veya düzenleme) tüm form alanlarına yansıtır. */
     private fun restoreDraftToUi() {
         val draft = viewModel.addPlaceDraft
         binding.tvAddHeaderTitle.setText(
@@ -135,6 +147,11 @@ class AddPlaceFragment : Fragment() {
         updatePhotoPreview()
     }
 
+    /**
+     * Etkileşimli harita konum seçicisini kurar.
+     * NestedScrollView içinde harita sürüklenirken kaydırma çakışmasını önlemek için
+     * `requestDisallowInterceptTouchEvent` kullanır.
+     */
     @SuppressLint("ClickableViewAccessibility")
     private fun setupMapPicker() {
         val draft = viewModel.addPlaceDraft
@@ -149,7 +166,7 @@ class AddPlaceFragment : Fragment() {
             controller.setZoom(savedZoomLevel)
             controller.setCenter(initialPoint)
 
-            // Prevent parent NestedScrollView from hijacking vertical map pan gestures
+            // Harita üzerinde parmak hareket ederken üst NestedScrollView'un olayı yakalamasını engeller.
             setOnTouchListener { v, event ->
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
@@ -163,6 +180,7 @@ class AddPlaceFragment : Fragment() {
             }
         }
 
+        // Haritada herhangi bir noktaya tek dokunuşla pin konumunu taşır.
         val tapOverlay = MapEventsOverlay(object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
                 if (p != null) {
@@ -187,6 +205,7 @@ class AddPlaceFragment : Fragment() {
         updateCoordinateLabel(draft.pickedLatitude, draft.pickedLongitude)
     }
 
+    /** Seçilen koordinatı ViewModel taslağına, harita pinine ve alt koordinat etiketine yansıtır. */
     private fun movePickedLocation(lat: Double, lng: Double, animate: Boolean) {
         viewModel.addPlaceDraft = viewModel.addPlaceDraft.copy(
             pickedLatitude = lat,
@@ -205,6 +224,7 @@ class AddPlaceFragment : Fragment() {
         binding.tvPickedCoords.text = getString(R.string.add_place_selected_coords, lat, lng)
     }
 
+    /** Kategori çipi değiştiğinde harita pin ikonunu ve varsayılan önizleme görselini anında günceller. */
     private fun setupCategoryChips() {
         binding.chipGroupAddCategory.setOnCheckedStateChangeListener { _, checkedIds ->
             val category = when (checkedIds.firstOrNull()) {
@@ -225,6 +245,7 @@ class AddPlaceFragment : Fragment() {
         }
     }
 
+    /** Yazılan her karakteri ViewModel taslağına kaydederek ekran çevirmesinde veri kaybını önler. */
     private fun setupFormListeners() {
         binding.etPlaceName.doAfterTextChanged {
             binding.tilPlaceName.error = null
@@ -281,8 +302,8 @@ class AddPlaceFragment : Fragment() {
     }
 
     /**
-     * Copies the user-selected photo into app-private storage so it survives process restarts
-     * reliably without requiring any broad storage permissions.
+     * Kullanıcının galeriden seçtiği fotoğrafı uygulamanın özel `filesDir/place_photos` dizinine
+     * kopyalar; böylece geçici URI izinleri sona erse bile fotoğraf uygulama yeniden açıldığında görünür kalır.
      */
     private fun copyPickedPhotoLocally(sourceUri: Uri): String? {
         return runCatching {
@@ -320,6 +341,7 @@ class AddPlaceFragment : Fragment() {
         }
     }
 
+    /** Yüksek doğruluklu GPS koordinatını alıp harita seçicisini kullanıcının bulunduğu noktaya taşır. */
     @SuppressLint("MissingPermission")
     private fun fetchGpsForPicker() {
         val tokenSource = CancellationTokenSource()
@@ -342,6 +364,7 @@ class AddPlaceFragment : Fragment() {
             }
     }
 
+    /** Zorunlu form alanlarını doğrular; moda göre yeni mekan ekler veya mevcut mekanı günceller. */
     private fun submitPlaceForm() {
         val draft = viewModel.addPlaceDraft
         var valid = true
