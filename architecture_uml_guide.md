@@ -17,7 +17,7 @@ This guide maps **every class, layer, data model, navigation route, and runtime 
 | :--- | :--- | :--- |
 | **1. Application & Host** | One-time startup initialization + Single-Activity container hosting all 5 screens | [SehirRehberiApp.kt](app/src/main/java/com/example/SehirRehberiApp.kt), [MainActivity.kt](app/src/main/java/com/example/MainActivity.kt), [nav_graph.xml](app/src/main/res/navigation/nav_graph.xml) |
 | **2. Presentation (UI)** | Renders views, captures user taps/typing, observes reactive streams (zero business logic!) | 5 Fragments + 3 Adapters + [GeoUtils.kt](app/src/main/java/com/example/util/GeoUtils.kt) + [IntentHelper.kt](app/src/main/java/com/example/util/IntentHelper.kt) |
-| **3. ViewModel (State)** | Shared Activity-scoped state surviving screen rotations; computes filtering, sorting & enrichment | [MainViewModel.kt](app/src/main/java/com/example/viewmodel/MainViewModel.kt) |
+| **3. ViewModel (State)** | Shared Activity-scoped state surviving screen rotations; computes text/map-area search, filtering, sorting & enrichment | [MainViewModel.kt](app/src/main/java/com/example/viewmodel/MainViewModel.kt), [PlaceSearch.kt](app/src/main/java/com/example/util/PlaceSearch.kt) |
 | **4. Data & Sync** | Single Source of Truth: instant local read/write + persistent offline cache + live Cloud Firestore sync | [AppRepository.kt](app/src/main/java/com/example/data/AppRepository.kt), [FirebaseSyncManager.kt](app/src/main/java/com/example/data/FirebaseSyncManager.kt) |
 | **5. Platform & Cloud** | Device hardware (GPS), external tiles (OSMDroid), Android Photo Picker, Firebase, external apps | Google Play Services, OSMDroid, Firebase SDK, Android Intents |
 
@@ -25,7 +25,7 @@ This guide maps **every class, layer, data model, navigation route, and runtime 
 
 ## 2. Complete UML Class Diagram
 
-This UML diagram shows **all 19 Kotlin classes/objects** in `com.example`, their inheritance (`<|--`), composition/usage (`-->`), key properties, and primary methods.
+This UML diagram shows the **25 main Kotlin classes/objects** in `com.example`, their inheritance (`<|--`), composition/usage (`-->`), key properties, and primary methods.
 
 ```mermaid
 classDiagram
@@ -59,7 +59,12 @@ classDiagram
         -MainViewModel viewModel
         -FusedLocationProviderClient fusedLocationClient
         -PlaceAdapter listAdapter
+        -Boolean isUserMovingMap
+        -Boolean isPendingCenterCancelled
         -setupMap()
+        -setupSearchAreaButton()
+        -showSearchResults(results)
+        -cancelPendingCenter()
         -showFilterSortBottomSheet()
         -observeViewModel()
         -renderMapMarkers()
@@ -121,12 +126,18 @@ classDiagram
         +LiveData~List~PlaceUiItem~~ myAddedPlaces
         +LiveData~PlaceUiItem?~ activePlaceDetail
         +LiveData~List~Review~~ activePlaceReviews
+        +LiveData~SearchArea?~ searchArea
+        +LiveData~Boolean~ isSearchAreaPromptVisible
         +MapCameraState exploreCameraState
         +AddPlaceDraft addPlaceDraft
         +refreshAllData()
         +loginAsync(u, p) FirebaseAuthOutcome
         +registerAsync(u, p, name) FirebaseAuthOutcome
         +setCategoryFilter(cat)
+        +setSearchQuery(query)
+        +submitSearch(query) List~PlaceUiItem~
+        +onMapMovedByUser()
+        +searchInArea(area) Int
         +setAdvancedFilters(sort, dist, favOnly)
         +toggleFavorite(placeId) Boolean
         +addPlace(...) Place
@@ -139,6 +150,15 @@ classDiagram
         +Double latitude
         +Double longitude
         +Double zoomLevel
+    }
+
+    class SearchArea {
+        <<data class>>
+        +Double north
+        +Double south
+        +Double east
+        +Double west
+        +contains(lat, lng) Boolean
     }
 
     class AddPlaceDraft {
@@ -267,6 +287,13 @@ classDiagram
         +shareCurrentLocation(ctx, lat, lng, name)
     }
 
+    class PlaceSearch {
+        <<singleton>>
+        +normalize(text) String
+        +toTerms(query) List~String~
+        +matches(place, terms) Boolean
+    }
+
     %% ========== RELATIONSHIPS ==========
     SehirRehberiApp --> AppRepository : initializes
     MainActivity --> MainViewModel : owns (activity-scoped)
@@ -294,10 +321,13 @@ classDiagram
 
     MainViewModel *-- MapCameraState : holds
     MainViewModel *-- AddPlaceDraft : holds
+    MainViewModel --> SearchArea : limits results to
     MainViewModel --> SortOption : uses
     MainViewModel --> AppRepository : reads/writes & listens
     MainViewModel ..> PlaceUiItem : builds
     MainViewModel ..> GeoUtils : distanceInKm
+    MainViewModel ..> PlaceSearch : matches name & address
+    ExploreMapFragment ..> SearchArea : builds from visible map
 
     AppRepository --> FirebaseSyncManager : syncs cloud
     AppRepository *-- User : stores
@@ -456,7 +486,7 @@ sequenceDiagram
     VM->>VM: refreshAllData()
     VM->>Geo: distanceInKm(userLat, userLng, place.lat, place.lng)
     Geo-->>VM: distanceKm
-    VM->>VM: Filter (category + text + maxDist + favOnly) & Sort
+    VM->>VM: Filter (category + PlaceSearch text + maxDist + favOnly + searchArea) & Sort
     VM-->>Map: LiveData emits filteredPlaces & StateFlow emits userLocation
     Map->>Adapter: listAdapter.submitList(items) [DiffUtil]
     Map->>Map: renderMapMarkers() + updatePreviewCard()
@@ -464,7 +494,39 @@ sequenceDiagram
 
 ---
 
-### Sequence C — Offline-First Write & Cross-Device Real-Time Sync
+### Sequence C — "Search This Area" & Submitted Text Search
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Map as ExploreMapFragment
+    participant VM as MainViewModel
+    participant Search as PlaceSearch
+
+    User->>Map: Drags or zooms the map
+    Map->>Map: cancelPendingCenter() (a late GPS fix no longer moves the camera)
+    Map->>VM: onMapMovedByUser()
+    VM-->>Map: isSearchAreaPromptVisible = true -> show "Bu alanda ara"
+    User->>Map: Taps "Bu alanda ara"
+    Map->>VM: searchInArea(SearchArea from mapView.boundingBox)
+    VM->>VM: refreshAllData() keeps active filters + area.contains(lat, lng)
+    VM-->>Map: filteredPlaces, result count -> Snackbar
+
+    User->>Map: Submits text in SearchView
+    Map->>VM: submitSearch(query)
+    VM->>VM: Clear searchArea & refreshAllData()
+    VM->>Search: toTerms(query), matches(place, terms)
+    Search-->>VM: true if every word is in the name or address
+    VM-->>Map: List<PlaceUiItem>
+    Map->>Map: Fit all results on screen (single result: open preview card)
+```
+
+- Both searches run on `AppRepository.places`, the in-memory list that holds the seeded places **and** the places received from Firestore, so no extra network query is needed.
+- The area limit is cleared by a filter reset, a new text query, or adding/editing a place.
+
+---
+
+### Sequence D — Offline-First Write & Cross-Device Real-Time Sync
 
 ```mermaid
 sequenceDiagram
@@ -494,7 +556,7 @@ sequenceDiagram
 
 ---
 
-## 6. Professor Defense Cheat Sheet (Top 10 Expected Questions)
+## 6. Professor Defense Cheat Sheet (Top 11 Expected Questions)
 
 Use these concise, technically accurate answers if your professor drills into design decisions during your presentation:
 
@@ -514,7 +576,7 @@ Use these concise, technically accurate answers if your professor drills into de
    Three rules enforced in every Fragment: (1) nullable `_binding` cleared to `null` in `onDestroyView()`, (2) coroutines scoped to `viewLifecycleOwner.lifecycleScope` with `!isAdded || _binding == null` guards after async callbacks, and (3) `FirebaseSyncManager.stopListeners()` removes Firestore `ListenerRegistration`s on logout, while `MainViewModel.onCleared()` unregisters its repository listener.
 
 6. **"How do you handle GPS permissions and what happens if the user denies them?"**
-   We use the modern `ActivityResultContracts.RequestMultiplePermissions()` API requesting `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`. If granted, we use a 3-tier waterfall via `FusedLocationProviderClient` (`getCurrentLocation` → `lastLocation` → default İzmir Konak/Alsancak coordinates). If denied, the app gracefully falls back to İzmir center instead of crashing or blocking the map.
+   We use the modern `ActivityResultContracts.RequestMultiplePermissions()` API requesting `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`. If granted, we use a 3-tier waterfall via `FusedLocationProviderClient` (`getCurrentLocation` → `lastLocation` → default İzmir Konak/Alsancak coordinates). Because a fix can take several seconds, a late result does not move the camera if the user has already started using the map. If denied, the app gracefully falls back to İzmir center instead of crashing or blocking the map.
 
 7. **"Why OSMDroid instead of Google Maps, and how are map pins drawn?"**
    OSMDroid uses open-source OpenStreetMap (`MAPNIK`) tiles with zero API key billing or vendor lock-in, and stores its cache in private `cacheDir` (requiring no storage permissions). `GeoUtils.createCategoryMarkerDrawable()` procedurally draws distinct color-coded teardrop vector pins with category icons (coffee cup, laptop, music note, frame, tree) on an Android `Canvas`, plus an enlarged halo ring when selected.
@@ -527,3 +589,6 @@ Use these concise, technically accurate answers if your professor drills into de
 
 10. **"How do you handle touch conflicts when putting a Map inside a ScrollView?"**
     In `AddPlaceFragment`, `mapPicker` sits inside a `NestedScrollView`. We attach an `OnTouchListener` that calls `v.parent?.requestDisallowInterceptTouchEvent(true)` on `ACTION_DOWN`/`ACTION_MOVE` and `false` on `ACTION_UP`/`ACTION_CANCEL`, allowing smooth map panning without the scroll view stealing vertical drags.
+
+11. **"How does search work, and does it query Firebase?"**
+    Search filters the in-memory `AppRepository.places` list, which already merges seeded places with live Firestore data, so results are instant and also work offline. `PlaceSearch` lowercases the text, strips diacritics with Unicode NFD normalization (`Kızlarağası` → `kizlaragasi`), splits the query into words, and requires every word to appear in the place's name or address. "Bu alanda ara" adds one more condition: the place must be inside the visible map bounds (`SearchArea`).

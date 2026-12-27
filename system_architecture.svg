@@ -61,8 +61,8 @@
   <rect x="271" y="222" width="208" height="6" rx="3" fill="#0D9488"/>
   <text x="283" y="245" fill="#0F172A" font-size="12.5" font-weight="700">2. ExploreMapFragment</text>
   <text x="283" y="262" fill="#475569" font-size="10.5">OSMDroid Map ↔ List toggle</text>
-  <text x="283" y="276" fill="#475569" font-size="10.5">SearchView • Chips • BottomSheet</text>
-  <text x="283" y="289" fill="#0F766E" font-size="10" font-weight="600">Live GPS + Preview Card</text>
+  <text x="283" y="276" fill="#475569" font-size="10.5">Search • Chips • Search This Area</text>
+  <text x="283" y="289" fill="#0F766E" font-size="10" font-weight="600">Live GPS + Zoom + Preview Card</text>
 
   <rect x="496" y="222" width="208" height="72" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.2" filter="url(#shadow)"/>
   <rect x="496" y="222" width="208" height="6" rx="3" fill="#0D9488"/>
@@ -99,8 +99,8 @@
   <text x="614" y="346" fill="#475569" font-size="10.5">ViewPager2 slides • Coil URI/Drawable</text>
 
   <rect x="864" y="308" width="290" height="54" rx="8" fill="#FFFFFF" stroke="#2DD4BF" stroke-width="1.2"/>
-  <text x="876" y="328" fill="#0F172A" font-size="12" font-weight="700">GeoUtils &amp; IntentHelper (Utilities)</text>
-  <text x="876" y="346" fill="#475569" font-size="10.5">Haversine km • Canvas Vector Pins • Maps/Share</text>
+  <text x="876" y="328" fill="#0F172A" font-size="12" font-weight="700">GeoUtils, IntentHelper &amp; PlaceSearch</text>
+  <text x="876" y="346" fill="#475569" font-size="10.5">Haversine • Canvas Pins • Maps/Share • Text search</text>
 
   <!-- ==================== ARROWS: UI <-> VIEWMODEL ==================== -->
   <line x1="360" y1="376" x2="360" y2="412" stroke="#334155" stroke-width="2" marker-end="url(#arrowDown)"/>
@@ -116,13 +116,13 @@
   <!-- MainViewModel -->
   <rect x="46" y="446" width="690" height="72" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2" filter="url(#shadow)"/>
   <text x="60" y="466" fill="#78350F" font-size="13.5" font-weight="700">MainViewModel : ViewModel  (Activity-Scoped via by activityViewModels())</text>
-  <text x="60" y="485" fill="#475569" font-size="11">• LiveData: currentUser, filteredPlaces, favoritePlaces, myAddedPlaces, activePlaceDetail, activePlaceReviews, isListViewMode</text>
-  <text x="60" y="502" fill="#475569" font-size="11">• StateFlow: userLocation (lat, lng)   • refreshAllData(): computes distance/rating/favorite → PlaceUiItem, filters &amp; sorts</text>
+  <text x="60" y="485" fill="#475569" font-size="11">• LiveData: currentUser, filteredPlaces, favoritePlaces, myAddedPlaces, activePlaceDetail, activePlaceReviews, searchArea</text>
+  <text x="60" y="502" fill="#475569" font-size="11">• StateFlow: userLocation (lat, lng)   • refreshAllData(): computes distance/rating/favorite → PlaceUiItem, searches, filters, sorts</text>
 
   <!-- State Helper Classes -->
   <rect x="756" y="446" width="398" height="72" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2" filter="url(#shadow)"/>
   <text x="770" y="466" fill="#78350F" font-size="13" font-weight="700">Rotation-Safe State &amp; Domain Models</text>
-  <text x="770" y="485" fill="#475569" font-size="11">• MapCameraState  • AddPlaceDraft (create/edit)  • SortOption</text>
+  <text x="770" y="485" fill="#475569" font-size="11">• MapCameraState  • AddPlaceDraft  • SearchArea  • SortOption</text>
   <text x="770" y="502" fill="#475569" font-size="11">• Models: User, Place, PlaceUiItem, Review, PlaceCategory (5)</text>
 
   <!-- ==================== ARROWS: VIEWMODEL <-> DATA ==================== -->
