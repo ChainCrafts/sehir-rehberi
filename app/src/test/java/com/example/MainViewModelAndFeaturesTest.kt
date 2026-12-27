@@ -10,6 +10,7 @@ import com.example.model.PlaceCategory
 import com.example.util.GeoUtils
 import com.example.util.IntentHelper
 import com.example.viewmodel.MainViewModel
+import com.example.viewmodel.SearchArea
 import com.example.viewmodel.SortOption
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,6 +72,47 @@ class MainViewModelAndFeaturesTest {
         // Reset advanced filters
         vm.resetAdvancedFilters()
         assertFalse(vm.hasActiveAdvancedFilters())
+    }
+
+    @Test
+    fun `search in area keeps selected filters and is cleared by a new query or reset`() {
+        val vm = MainViewModel()
+        val total = vm.filteredPlaces.value.orEmpty().size
+        val cafe = AppRepository.places.first { it.category == PlaceCategory.KAFE }
+        val other = AppRepository.places.first { it.category != PlaceCategory.KAFE }
+        val aroundCafe = SearchArea(
+            north = cafe.latitude + 0.0001,
+            south = cafe.latitude - 0.0001,
+            east = cafe.longitude + 0.0001,
+            west = cafe.longitude - 0.0001
+        )
+
+        vm.selectPreviewPlace(other.id)
+        vm.onMapMovedByUser()
+        assertEquals(true, vm.isSearchAreaPromptVisible.value)
+
+        val count = vm.searchInArea(aroundCafe)
+        val hits = vm.filteredPlaces.value.orEmpty()
+        assertEquals(count, hits.size)
+        assertTrue(hits.any { it.place.id == cafe.id })
+        assertTrue(hits.all { aroundCafe.contains(it.place.latitude, it.place.longitude) })
+        assertTrue(count < total)
+        assertEquals(false, vm.isSearchAreaPromptVisible.value)
+        assertEquals(null, vm.selectedPreviewPlaceId.value)
+        assertTrue(vm.hasActiveAdvancedFilters())
+
+        // Category filter combines with the searched area
+        vm.setCategoryFilter(other.category)
+        assertTrue(vm.filteredPlaces.value.orEmpty().none { it.place.id == cafe.id })
+        vm.setCategoryFilter(null)
+
+        vm.resetAdvancedFilters()
+        assertEquals(total, vm.filteredPlaces.value.orEmpty().size)
+
+        // A new text query searches the whole city again
+        vm.searchInArea(aroundCafe)
+        vm.setSearchQuery(other.title)
+        assertTrue(vm.filteredPlaces.value.orEmpty().any { it.place.id == other.id })
     }
 
     @Test

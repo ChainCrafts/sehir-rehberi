@@ -189,9 +189,24 @@
                     android:text="@string/category_park" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
+
+        <!-- Shown after the user moves the map; searches the visible area -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_search_area"
+            style="@style/Widget.Material3.Button.ElevatedButton.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="center_horizontal"
+            android:text="@string/explore_search_area"
+            android:textColor="@color/aegean_primary"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:backgroundTint="@color/surface_card"
+            app:icon="@drawable/ic_search"
+            app:iconTint="@color/aegean_primary" />
     </LinearLayout>
 
-    <!-- Floating Action Buttons (Share Location + My Location + Add Place) -->
+    <!-- Floating Action Buttons (Zoom + Share Location + My Location + Add Place) -->
     <LinearLayout
         android:id="@+id/fab_stack"
         android:layout_width="wrap_content"
@@ -201,6 +216,28 @@
         android:layout_marginBottom="20dp"
         android:gravity="center_horizontal"
         android:orientation="vertical">
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab_zoom_in"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:contentDescription="@string/explore_zoom_in"
+            android:src="@drawable/ic_zoom_in"
+            app:backgroundTint="@color/surface_card"
+            app:fabSize="mini"
+            app:tint="@color/aegean_primary" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab_zoom_out"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:contentDescription="@string/explore_zoom_out"
+            android:src="@drawable/ic_zoom_out"
+            app:backgroundTint="@color/surface_card"
+            app:fabSize="mini"
+            app:tint="@color/aegean_primary" />
 
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/fab_share_location"

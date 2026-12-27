@@ -2,10 +2,13 @@ package com.example.ui.explore
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +36,7 @@ import com.example.util.GeoUtils
 import com.example.util.IntentHelper
 import com.example.viewmodel.MainViewModel
 import com.example.viewmodel.MapCameraState
+import com.example.viewmodel.SearchArea
 import com.example.viewmodel.SortOption
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -42,6 +46,9 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.events.MapListener
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
@@ -68,6 +75,9 @@ class ExploreMapFragment : Fragment() {
     private lateinit var listAdapter: PlaceAdapter
     private var locationFallbackNotified = false
     private var shouldCenterOnNextFix = false
+
+    // Harita hareketinin kullanıcıdan mı yoksa programatik animasyondan mı geldiğini ayırt eder
+    private var isUserMovingMap = false
 
     // Çalışma zamanı GPS konum izni (FINE / COARSE) isteği sonucu işleyicisi
     private val locationPermissionLauncher = registerForActivityResult(
@@ -98,6 +108,7 @@ class ExploreMapFragment : Fragment() {
         restoreCameraFromBundle(savedInstanceState)
         applyInsets()
         setupMap()
+        setupSearchAreaButton()
         setupSearchAndChips()
         setupListRecyclerView()
         setupButtons()
@@ -148,6 +159,85 @@ class ExploreMapFragment : Fragment() {
                 )
             )
         }
+    }
+
+    /**
+     * Kullanıcı haritayı kaydırdığında veya yakınlaştırdığında "Bu alanda ara" düğmesini gösterir.
+     * Dokunma bayrağı parmak kalktıktan sonra da korunur; böylece savurma (fling) hareketi de sayılır.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupSearchAreaButton() {
+        isUserMovingMap = false
+        binding.mapView.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                isUserMovingMap = true
+            }
+            false
+        }
+        binding.mapView.addMapListener(object : MapListener {
+            override fun onScroll(event: ScrollEvent?): Boolean = notifyIfUserMoved()
+
+            override fun onZoom(event: ZoomEvent?): Boolean = notifyIfUserMoved()
+
+            private fun notifyIfUserMoved(): Boolean {
+                if (isUserMovingMap && _binding != null) {
+                    viewModel.onMapMovedByUser()
+                }
+                return false
+            }
+        })
+
+        binding.btnSearchArea.setOnClickListener {
+            // Süren savurma animasyonunu durdurur; aranan alan ekranda görünenle aynı kalır.
+            isUserMovingMap = false
+            binding.mapView.controller.stopAnimation(false)
+            binding.searchViewPlaces.clearFocus()
+
+            val box = binding.mapView.boundingBox
+            val area = SearchArea(
+                north = box.latNorth,
+                south = box.latSouth,
+                east = box.lonEast,
+                west = box.lonWest
+            )
+            val countBefore = viewModel.filteredPlaces.value.orEmpty().size
+            val count = viewModel.searchInArea(area)
+            logAreaSearch(area, countBefore)
+            val message = if (count > 0) {
+                getString(R.string.explore_results_count, count)
+            } else {
+                getString(R.string.explore_search_area_empty)
+            }
+            Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Alan aramasının sınırlarını, etkin filtreleri ve sonuçları Logcat'e yazar (yalnızca debug derlemesi). */
+    private fun logAreaSearch(area: SearchArea, countBefore: Int) {
+        val isDebuggable = requireContext().applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (!isDebuggable) return
+
+        val results = viewModel.filteredPlaces.value.orEmpty()
+        Log.d(TAG_SEARCH_AREA, "bounds N=${area.north} S=${area.south} E=${area.east} W=${area.west}")
+        Log.d(
+            TAG_SEARCH_AREA,
+            "filters query='${viewModel.searchQuery.value}' category=${viewModel.selectedCategory.value} " +
+                "maxKm=${viewModel.maxDistanceKm.value} favOnly=${viewModel.favoritesOnly.value} " +
+                "sort=${viewModel.sortOption.value}"
+        )
+        Log.d(TAG_SEARCH_AREA, "results before=$countBefore after=${results.size}")
+        results.forEach { item ->
+            val place = item.place
+            val inside = area.contains(place.latitude, place.longitude)
+            Log.d(TAG_SEARCH_AREA, "  ${place.title} (${place.latitude}, ${place.longitude}) inside=$inside")
+        }
+    }
+
+    /** "Bu alanda ara" düğmesini yalnızca harita görünümünde ve harita hareket ettirildiyse gösterir. */
+    private fun updateSearchAreaButton() {
+        val visible = viewModel.isSearchAreaPromptVisible.value == true &&
+            viewModel.isListViewMode.value != true
+        binding.btnSearchArea.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     /** Arama çubuğu (SearchView) ve tek seçimli kategori filtre çiplerini (ChipGroup) ViewModel ile senkronize eder. */
@@ -225,6 +315,17 @@ class ExploreMapFragment : Fragment() {
 
         binding.btnToggleViewMode.setOnClickListener {
             viewModel.toggleExploreViewMode()
+        }
+
+        // Yakınlaştırma düğmeleri de kullanıcı hareketi sayılır ("Bu alanda ara" düğmesini gösterir).
+        binding.fabZoomIn.setOnClickListener {
+            isUserMovingMap = true
+            binding.mapView.controller.zoomIn()
+        }
+
+        binding.fabZoomOut.setOnClickListener {
+            isUserMovingMap = true
+            binding.mapView.controller.zoomOut()
         }
 
         // Kullanıcının canlı GPS konumunu örtülü intent (ACTION_SEND) ile harici uygulamalarda paylaşır.
@@ -357,9 +458,16 @@ class ExploreMapFragment : Fragment() {
             updatePreviewCard()
         }
 
+        viewModel.isSearchAreaPromptVisible.observe(viewLifecycleOwner) {
+            updateSearchAreaButton()
+        }
+
         viewModel.isListViewMode.observe(viewLifecycleOwner) { isList ->
+            updateSearchAreaButton()
             binding.listModeContainer.visibility = if (isList) View.VISIBLE else View.GONE
             binding.mapView.visibility = if (isList) View.INVISIBLE else View.VISIBLE
+            binding.fabZoomIn.visibility = if (isList) View.GONE else View.VISIBLE
+            binding.fabZoomOut.visibility = if (isList) View.GONE else View.VISIBLE
             binding.fabMyLocation.visibility = if (isList) View.GONE else View.VISIBLE
             binding.fabShareLocation.visibility = if (isList) View.GONE else View.VISIBLE
             binding.btnToggleViewMode.setImageResource(
@@ -433,6 +541,7 @@ class ExploreMapFragment : Fragment() {
                 setInfoWindow(null)
                 title = place.title
                 setOnMarkerClickListener { _, _ ->
+                    isUserMovingMap = false
                     viewModel.selectPreviewPlace(place.id)
                     map.controller.animateTo(GeoPoint(place.latitude, place.longitude))
                     true
@@ -544,6 +653,8 @@ class ExploreMapFragment : Fragment() {
             viewModel.hasCenteredOnInitialGps = true
             viewModel.exploreCameraState = MapCameraState(lat, lng, 14.8)
             val target = GeoPoint(lat, lng)
+            // "Konumuma Git" kullanıcı hareketi sayılır; açılıştaki otomatik merkezleme sayılmaz.
+            isUserMovingMap = showSuccessToast
             binding.mapView.controller.animateTo(target, 14.8, 500L)
             if (showSuccessToast) {
                 Snackbar.make(binding.root, R.string.explore_location_found, Snackbar.LENGTH_SHORT).show()
@@ -560,6 +671,7 @@ class ExploreMapFragment : Fragment() {
             GeoUtils.IZMIR_DEFAULT_LNG,
             isRealGps = false
         )
+        isUserMovingMap = shouldCenterOnNextFix
         binding.mapView.controller.animateTo(GeoUtils.defaultIzmirGeoPoint(), 13.8, 500L)
         if (showMessage && !locationFallbackNotified) {
             locationFallbackNotified = true
@@ -600,6 +712,7 @@ class ExploreMapFragment : Fragment() {
     }
 
     companion object {
+        private const val TAG_SEARCH_AREA = "SearchArea"
         private const val KEY_CAM_LAT = "explore_cam_lat"
         private const val KEY_CAM_LNG = "explore_cam_lng"
         private const val KEY_CAM_ZOOM = "explore_cam_zoom"

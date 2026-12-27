@@ -38,9 +38,13 @@
 
     <!-- Explore Screen -->
     <string name="explore_search_hint">Mekan, semt veya etkinlik ara…</string>
+    <string name="explore_search_area">Bu alanda ara</string>
+    <string name="explore_search_area_empty">Bu alanda filtrelerinize uygun mekan bulunamadı.</string>
     <string name="explore_toggle_list">Liste Görünümü</string>
     <string name="explore_toggle_map">Harita Görünümü</string>
     <string name="explore_filter_sort">Filtrele ve Sırala</string>
+    <string name="explore_zoom_in">Yakınlaştır</string>
+    <string name="explore_zoom_out">Uzaklaştır</string>
     <string name="explore_my_location">Konumuma Git</string>
     <string name="explore_share_location">Konumumu Paylaş</string>
     <string name="explore_share_location_title">Canlı Konumum</string>

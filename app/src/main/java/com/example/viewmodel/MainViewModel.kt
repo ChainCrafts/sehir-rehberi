@@ -29,6 +29,17 @@ data class MapCameraState(
     val zoomLevel: Double = 13.8
 )
 
+/** "Bu alanda ara" ile aranan, haritanın ekranda görünen bölgesinin sınırları. */
+data class SearchArea(
+    val north: Double,
+    val south: Double,
+    val east: Double,
+    val west: Double
+) {
+    fun contains(latitude: Double, longitude: Double): Boolean =
+        latitude in south..north && longitude in west..east
+}
+
 /**
  * Yeni mekan ekleme veya mevcut mekanı düzenleme formunun tüm alanlarını saklayan taslak sınıfı.
  * ViewModel içinde tutulduğu için ekran döndürüldüğünde yazılan veriler ve seçilen pin kaybolmaz.
@@ -79,6 +90,13 @@ class MainViewModel : ViewModel() {
 
     private val _favoritesOnly = MutableLiveData(false)
     val favoritesOnly: LiveData<Boolean> = _favoritesOnly
+
+    // null: alan kısıtı yok, tüm şehirde arama yapılır
+    private val _searchArea = MutableLiveData<SearchArea?>(null)
+    val searchArea: LiveData<SearchArea?> = _searchArea
+
+    private val _isSearchAreaPromptVisible = MutableLiveData(false)
+    val isSearchAreaPromptVisible: LiveData<Boolean> = _isSearchAreaPromptVisible
 
     private val _isListViewMode = MutableLiveData(false)
     val isListViewMode: LiveData<Boolean> = _isListViewMode
@@ -148,9 +166,10 @@ class MainViewModel : ViewModel() {
         val category = _selectedCategory.value
         val maxDist = _maxDistanceKm.value ?: DEFAULT_MAX_DISTANCE_KM
         val onlyFavs = _favoritesOnly.value == true
+        val area = _searchArea.value
         val sort = _sortOption.value ?: SortOption.NEAREST
 
-        // Çoklu filtreleme: kategori + metin araması + maksimum mesafe + sadece favoriler
+        // Çoklu filtreleme: kategori + metin araması + maksimum mesafe + sadece favoriler + harita alanı
         val filtered = allItems.filter { item ->
             val matchesCategory = category == null || item.place.category == category
             val matchesQuery = query.isBlank() ||
@@ -159,7 +178,8 @@ class MainViewModel : ViewModel() {
                 item.place.description.contains(query, ignoreCase = true)
             val matchesDistance = maxDist >= DEFAULT_MAX_DISTANCE_KM || item.distanceKm <= maxDist.toDouble()
             val matchesFavorite = !onlyFavs || item.isFavorite
-            matchesCategory && matchesQuery && matchesDistance && matchesFavorite
+            val matchesArea = area == null || area.contains(item.place.latitude, item.place.longitude)
+            matchesCategory && matchesQuery && matchesDistance && matchesFavorite && matchesArea
         }
 
         // Seçili sıralama ölçütüne göre listeyi sırala
@@ -245,6 +265,7 @@ class MainViewModel : ViewModel() {
         _selectedPreviewPlaceId.value = null
         _activeDetailPlaceId.value = null
         hasCenteredOnInitialGps = false
+        _isSearchAreaPromptVisible.value = false
         resetAdvancedFilters()
         refreshAllData()
     }
@@ -263,11 +284,34 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    /** Metin araması değiştiğinde önceki alan kısıtını kaldırır; yeni arama tüm şehirde yapılır. */
     fun setSearchQuery(query: String) {
         if (_searchQuery.value != query) {
             _searchQuery.value = query
+            _searchArea.value = null
             refreshAllData()
         }
+    }
+
+    /** Kullanıcı haritayı hareket ettirdiğinde "Bu alanda ara" düğmesini gösterir. */
+    fun onMapMovedByUser() {
+        if (_isSearchAreaPromptVisible.value != true) {
+            _isSearchAreaPromptVisible.value = true
+        }
+    }
+
+    /** Seçili filtreleri koruyarak sonuçları verilen harita alanıyla sınırlar ve sonuç sayısını döndürür. */
+    fun searchInArea(area: SearchArea): Int {
+        _searchArea.value = area
+        _isSearchAreaPromptVisible.value = false
+        refreshAllData()
+        val results = _filteredPlaces.value.orEmpty()
+        // Sonuçlarda yer almayan bir mekanın özet kartını açık bırakma
+        val previewId = _selectedPreviewPlaceId.value
+        if (previewId != null && results.none { it.place.id == previewId }) {
+            _selectedPreviewPlaceId.value = null
+        }
+        return results.size
     }
 
     /** Filtrele & Sırala BottomSheet üzerinden seçilen gelişmiş filtreleri uygular. */
@@ -278,11 +322,12 @@ class MainViewModel : ViewModel() {
         refreshAllData()
     }
 
-    /** Tüm gelişmiş filtreleri varsayılan değerlerine döndürür. */
+    /** Harita alanı kısıtı dahil tüm gelişmiş filtreleri varsayılan değerlerine döndürür. */
     fun resetAdvancedFilters() {
         _sortOption.value = SortOption.NEAREST
         _maxDistanceKm.value = DEFAULT_MAX_DISTANCE_KM
         _favoritesOnly.value = false
+        _searchArea.value = null
         refreshAllData()
     }
 
@@ -291,7 +336,8 @@ class MainViewModel : ViewModel() {
         val sort = _sortOption.value ?: SortOption.NEAREST
         val dist = _maxDistanceKm.value ?: DEFAULT_MAX_DISTANCE_KM
         val onlyFavs = _favoritesOnly.value == true
-        return sort != SortOption.NEAREST || dist < DEFAULT_MAX_DISTANCE_KM || onlyFavs
+        return sort != SortOption.NEAREST || dist < DEFAULT_MAX_DISTANCE_KM || onlyFavs ||
+            _searchArea.value != null
     }
 
     fun toggleExploreViewMode() {
@@ -382,6 +428,8 @@ class MainViewModel : ViewModel() {
         _selectedPreviewPlaceId.value = created.id
         _selectedCategory.value = null
         _searchQuery.value = ""
+        _searchArea.value = null
+        _isSearchAreaPromptVisible.value = false
         refreshAllData()
         return created
     }
@@ -413,6 +461,8 @@ class MainViewModel : ViewModel() {
             addPlaceDraft = AddPlaceDraft()
             exploreCameraState = MapCameraState(updated.latitude, updated.longitude, 15.2)
             _selectedPreviewPlaceId.value = updated.id
+            _searchArea.value = null
+            _isSearchAreaPromptVisible.value = false
             refreshAllData()
         }
         return updated
