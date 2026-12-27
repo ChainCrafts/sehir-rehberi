@@ -1,22 +1,70 @@
-# Şehir Rehberi — Konum Tabanlı Sosyal Şehir Rehberi (Android)
+# Şehir Rehberi
 
-İzmir odaklı, konum tabanlı mekan/etkinlik keşif ve sosyal değerlendirme Android uygulaması.
+Şehir Rehberi, İzmir’deki kafeleri, çalışma alanlarını, konserleri, sergileri ve parkları keşfetmek için geliştirilmiş bir Android uygulamasıdır. Haritada yakınınızdaki yerleri bulabilir, kullanıcı yorumlarını okuyabilir ve kendi önerilerinizi paylaşabilirsiniz.
 
-## Özellikler ve Ekranlar (5 Ekran)
-1. **Giriş / Kayıt Ekranı (`AuthFragment`)** — Kullanıcı adı ve şifre ile kayıt olma, giriş yapma ve hızlı demo girişi (`demo / 1234`, `ayse / 1234`). Yeni kayıt olan kullanıcılar `SharedPreferences` ile kalıcı olarak saklanır.
-2. **Keşfet – Harita ve Liste Görünümü (`ExploreMapFragment`)** — OSMDroid haritası + `FusedLocationProviderClient` GPS konum servisi; kategorilere özel farklı pin ikonları (Kafe, Çalışma Alanı, Konser, Sergi, Park), arama çubuğu (`SearchView`), kategori filtre çipleri (`ChipGroup`), **Filtrele ve Sırala BottomSheet** (`RadioGroup`, `Slider`, `MaterialSwitch`), harita/liste görünüm geçişi, canlı GPS konumu paylaşımı (`ACTION_SEND`) ve tıklanabilir alt özet kartı.
-3. **Mekan / Etkinlik Detay Ekranı (`PlaceDetailFragment`)** — Çoklu fotoğraf karuseli (`ViewPager2`), ortalama puan, 5★–1★ puan dağılımı (`ProgressBar`), çalışma saatleri, açık adres, **Yol Tarifi Al** (Google Maps `geo:` örtülü intent), **Paylaş** (`ACTION_SEND` örtülü intent), 1–5 yıldız değerlendirme formu (`RatingBar`), kendi yorumunu silme ve yorumlar listesi (`RecyclerView`).
-4. **Yeni Mekan Ekleme / Düzenleme Ekranı (`AddPlaceFragment`)** — Haritada dokunarak nokta seçme, "Mevcut Konumumu Kullan" GPS butonu, galeriden fotoğraf yükleme (`PickVisualMedia`), kategori seçimi, form doğrulama ve mevcut mekanı düzenleme desteği.
-5. **Kaydedilenler ve Profil Ekranı (`SavedPlacesFragment`)** — Katlanabilir profil kartı (`CoordinatorLayout` + `AppBarLayout`), kullanıcı istatistikleri, canlı konum paylaşımı, çevrimdışı kaydedilen favoriler ve kullanıcının kendi eklediği mekanları düzenleyip silebildiği sekmeli (`TabLayout` + `RecyclerView`) ekran.
+[Demo APK’sı (v1.0.0, debug)](releases/SehirRehberi-v1.0.0-debug.apk) · [Tüm ekran görüntüleri](docs/screenshots/) · [Mimari ve UML](architecture_uml_guide.md) · [Proje raporu (DOCX)](docs/Sehir_Rehberi_Proje_Raporu.docx)
 
-## Teknik Detaylar
-- **Bulut Senkronizasyon (Firebase):** Firebase Authentication (Email/Password) ve Cloud Firestore (`sehir-rehberi-db`) ile arkadaşlarınız arasında anlık mekan, yorum ve favori senkronizasyonu; çevrimdışı modda `SharedPreferences` & Gson önbelleği.
-- **Güvenlik Kuralları:** `firestore.rules` ile kimlik doğrulamalı erişim, yalnızca oluşturucu tarafından düzenleme/silme ve katı şema doğrulaması.
-- **Ekran Çevirme (Rotation) Uyumluluğu:** `MainViewModel`, `onSaveInstanceState`, katlanabilir `AppBarLayout` ve yatay ekrana özel `layout-land/` düzenleri (`fragment_auth.xml`, `fragment_explore_map.xml`).
-- **Örtülü Intent'ler (Implicit Intents):** Google Maps yol tarifi (`ACTION_VIEW` / `geo:`), mekan paylaşımı (`ACTION_SEND`) ve canlı GPS konumu paylaşımı (`ACTION_SEND`).
+| Haritada keşif | Mekân ayrıntıları | Kaydedilenler |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/03_explore_map.png" alt="İzmir haritasında kategoriye göre işaretlenmiş mekânlar" width="240"> | <img src="docs/screenshots/06_place_detail_top.png" alt="Mekân fotoğrafları, puan ve adres bilgileri" width="240"> | <img src="docs/screenshots/09_saved_favorites.png" alt="Profil bilgileri ve favori mekânlar listesi" width="240"> |
 
-## Android Studio'da Çalıştırma
-1. Android Studio'da **File → Open** menüsünden `sehir-rehberi` klasörünü açın (`app/google-services.json` projeye dahildir).
-2. Gradle senkronizasyonunun tamamlanmasını bekleyin (`compileSdk = 36`, `minSdk = 24`).
-3. Bir emülatör veya fiziksel Android cihazda **Run** butonuna basın.
-4. Hızlı test için **Hızlı Demo Giriş** (`demo / 1234` veya `ayse / 1234`) kullanabilir veya yeni hesap oluşturabilirsiniz.
+## Hızlı başlangıç
+
+Android 7.0 (API 24) veya üzeri bir cihazda [demo APK’sını](releases/SehirRehberi-v1.0.0-debug.apk) kurun ya da [kaynak koddan derleyin](#kurulum). Uygulama 10 örnek mekân ve 20 yorumla gelir.
+
+1. **Hızlı Demo Giriş** düğmesiyle `demo` hesabını açın. Elle giriş için `demo` veya `ayse` kullanıcı adını ve `1234` parolasını kullanın.
+2. **Keşfet** ekranında `Arkas` araması yapın. Haritadaki işarete dokunup **Detayları Gör** seçeneğini açın.
+3. Mekânı kalp simgesiyle favorilerinize ekleyin. **Profil & Kayıtlar → Kaydedilenler** sekmesinde göründüğünü kontrol edin.
+
+Konum izni vermezseniz uygulama haritayı İzmir merkezinde açar ve mesafeleri bu noktadan hesaplar. Yeni harita görüntülerini yüklemek ve Firebase ile veri eşitlemek için internet bağlantısı gerekir.
+
+> [!WARNING]
+> Yeni hesap oluştururken yalnızca test amaçlı bir parola kullanın. Uygulama, çevrimdışı giriş için parolaları cihazdaki `SharedPreferences` alanında düz metin olarak saklar.
+
+## Özellikler
+
+- **Arama ve filtreleme** — Harita ve liste arasında geçiş yapın. Ad, adres veya açıklamada arama yapın. Sonuçları kategoriye, mesafeye ve favorilere göre filtreleyin.
+- **Karşılaştırma** — Mekânları yakınlığa, ortalama puana veya yorum sayısına göre sıralayın. Fotoğrafları, çalışma saatlerini ve yıldız dağılımını inceleyin.
+- **Değerlendirme** — Mekânlara 1–5 yıldız verin, yorum yazın ve kendi yorumlarınızı silin.
+- **Mekân ekleme** — Haritadan bir nokta seçin veya mevcut konumunuzu kullanın. Galeriden fotoğraf ekleyin. Kendi kayıtlarınızı **Eklediklerim** sekmesinden düzenleyin veya silin.
+- **Yol tarifi ve paylaşım** — Hedefi bir harita uygulamasında açın. Mekân bilgilerini veya o anki konumunuzun bağlantısını Android’in paylaşım menüsünden gönderin.
+
+## Kurulum
+
+Android Studio, Android SDK Platform 36 ve Android 7.0 veya üzeri bir emülatör ya da fiziksel cihaz gerekir. Proje, [Gradle Wrapper](gradle/wrapper/gradle-wrapper.properties) ile Gradle 9.3.1 kullanır.
+
+1. Android Studio’da **File → Open** ile `settings.gradle.kts` dosyasının bulunduğu proje klasörünü açın.
+2. Gradle için JDK 17 veya 21 seçin ve proje eşitlemesinin tamamlanmasını bekleyin.
+3. Hedef cihazı seçip **Run** ile `app` modülünü çalıştırın.
+
+### Komut satırından derleme ve test
+
+Proje kök dizininde aşağıdaki komutları çalıştırın.
+
+```bash
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+
+Gradle, APK’yı `app/build/outputs/apk/debug/app-debug.apk` yoluna yazar. [JUnit ve Robolectric testleri](app/src/test/java/com/example/) filtreleme, puan hesaplama, yerel veri saklama, paylaşım ve ekran döndürme davranışlarını kapsar.
+
+### Firebase yapılandırması
+
+Projede `app/google-services.json` dosyası bulunur. Kendi Firebase projenizi kullanmak için aşağıdaki adımları izleyin.
+
+1. Android uygulamasını `com.aistudio.sehirrehberi.izmrkv` paket adıyla kaydedin ve indirdiğiniz `google-services.json` dosyasını `app/` dizinindeki dosyanın yerine koyun.
+2. Firebase Authentication’da **Email/Password** yöntemini etkinleştirin.
+3. Cloud Firestore’da `sehir-rehberi-db` adlı veritabanını oluşturun ve [Firestore kurallarını](firestore.rules) bu veritabanına uygulayın.
+
+## Mimari
+
+Uygulama Kotlin ile yazılmıştır. Tek bir `MainActivity`, [Jetpack Navigation](app/src/main/res/navigation/nav_graph.xml) üzerinden beş ekranı yönetir. Ekranlar XML düzenleri ve View Binding kullanır.
+
+| Bileşen | Sorumluluk |
+| --- | --- |
+| [MainViewModel](app/src/main/java/com/example/viewmodel/MainViewModel.kt) | Filtreleri uygular ve ekran döndüğünde harita konumunu, seçili mekânı ve form taslağını korur. |
+| [AppRepository](app/src/main/java/com/example/data/AppRepository.kt) | Örnek verileri yükler. Mekânları, yorumları ve kullanıcıya özel favorileri Gson ile cihazda saklar. |
+| [FirebaseSyncManager](app/src/main/java/com/example/data/FirebaseSyncManager.kt) | Firebase Authentication ile oturum açar ve Firestore’daki mekân, yorum ve favori değişikliklerini dinler. |
+| [ExploreMapFragment](app/src/main/java/com/example/ui/explore/ExploreMapFragment.kt) | osmdroid ile haritayı ve kategori işaretlerini gösterir. Cihaz konumunu Google Play Hizmetleri üzerinden alır. |
+
+Bileşenler arasındaki ilişkiler için [sistem mimarisi diyagramını](system_architecture.svg), sınıflar ve veri akışları için [UML rehberini](architecture_uml_guide.md) inceleyebilirsiniz.
