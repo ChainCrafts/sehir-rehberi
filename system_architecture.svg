@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrowDown" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 5 9 L 9 1 z" fill="#334155"/>
+    </marker>
+    <marker id="arrowUp" viewBox="0 0 10 10" refX="5" refY="2" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 9 L 5 1 L 9 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arrowBi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#EA580C"/>
+    </marker>
+    <marker id="arrowBiRev" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 9 1 L 1 5 L 9 9 z" fill="#EA580C"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1200" height="820" rx="16" fill="#F8FAFC"/>
+  <rect x="1" y="1" width="1198" height="818" rx="16" fill="none" stroke="#CBD5E1" stroke-width="2"/>
+
+  <!-- Header Banner -->
+  <rect x="28" y="18" width="1144" height="60" rx="12" fill="#0F172A"/>
+  <text x="52" y="45" fill="#FFFFFF" font-size="20" font-weight="700">Şehir Rehberi — System Architecture (Single-Activity MVVM + Offline-First Sync)</text>
+  <text x="52" y="66" fill="#94A3B8" font-size="12.5" font-weight="500">Kotlin • Jetpack Navigation • LiveData &amp; StateFlow • View Binding • OSMDroid • SharedPreferences/Gson • Firebase Auth &amp; Cloud Firestore</text>
+
+  <!-- ==================== LAYER 1: APPLICATION & HOST ==================== -->
+  <rect x="28" y="92" width="1144" height="86" rx="12" fill="#EEF2FF" stroke="#818CF8" stroke-width="1.5"/>
+  <text x="46" y="112" fill="#3730A3" font-size="12" font-weight="700" letter-spacing="0.8">LAYER 1 — APPLICATION ENTRY &amp; SINGLE-ACTIVITY HOST</text>
+
+  <!-- App -->
+  <rect x="46" y="121" width="310" height="46" rx="8" fill="#FFFFFF" stroke="#6366F1" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="60" y="140" fill="#1E1B4B" font-size="13" font-weight="700">SehirRehberiApp : Application</text>
+  <text x="60" y="157" fill="#475569" font-size="11">Inits AppRepository &amp; OSMDroid private cacheDir</text>
+
+  <!-- MainActivity -->
+  <rect x="376" y="121" width="450" height="46" rx="8" fill="#FFFFFF" stroke="#6366F1" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="390" y="140" fill="#1E1B4B" font-size="13" font-weight="700">MainActivity : AppCompatActivity</text>
+  <text x="390" y="157" fill="#475569" font-size="11">enableEdgeToEdge() • NavHostFragment • BottomNavigationView • Auto-login skip</text>
+
+  <!-- nav_graph -->
+  <rect x="846" y="121" width="308" height="46" rx="8" fill="#FFFFFF" stroke="#6366F1" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="860" y="140" fill="#1E1B4B" font-size="13" font-weight="700">nav_graph.xml (Jetpack Navigation)</text>
+  <text x="860" y="157" fill="#475569" font-size="11">5 Fragment destinations • Actions &amp; popUpTo rules</text>
+
+  <!-- ==================== LAYER 2: UI / PRESENTATION ==================== -->
+  <rect x="28" y="192" width="1144" height="184" rx="12" fill="#F0FDFA" stroke="#14B8A6" stroke-width="1.5"/>
+  <text x="46" y="212" fill="#115E59" font-size="12" font-weight="700" letter-spacing="0.8">LAYER 2 — PRESENTATION / UI LAYER (5 FRAGMENTS + 3 ADAPTERS + HELPERS)</text>
+
+  <!-- 5 Fragments Row -->
+  <rect x="46" y="222" width="208" height="72" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.2" filter="url(#shadow)"/>
+  <rect x="46" y="222" width="208" height="6" rx="3" fill="#0D9488"/>
+  <text x="58" y="245" fill="#0F172A" font-size="12.5" font-weight="700">1. AuthFragment</text>
+  <text x="58" y="262" fill="#475569" font-size="10.5">Login / Register TabLayout</text>
+  <text x="58" y="276" fill="#475569" font-size="10.5">Demo login • Landscape XML</text>
+  <text x="58" y="289" fill="#0F766E" font-size="10" font-weight="600">Coroutines + Bundle state</text>
+
+  <rect x="271" y="222" width="208" height="72" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.2" filter="url(#shadow)"/>
+  <rect x="271" y="222" width="208" height="6" rx="3" fill="#0D9488"/>
+  <text x="283" y="245" fill="#0F172A" font-size="12.5" font-weight="700">2. ExploreMapFragment</text>
+  <text x="283" y="262" fill="#475569" font-size="10.5">OSMDroid Map ↔ List toggle</text>
+  <text x="283" y="276" fill="#475569" font-size="10.5">SearchView • Chips • BottomSheet</text>
+  <text x="283" y="289" fill="#0F766E" font-size="10" font-weight="600">Live GPS + Preview Card</text>
+
+  <rect x="496" y="222" width="208" height="72" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.2" filter="url(#shadow)"/>
+  <rect x="496" y="222" width="208" height="6" rx="3" fill="#0D9488"/>
+  <text x="508" y="245" fill="#0F172A" font-size="12.5" font-weight="700">3. PlaceDetailFragment</text>
+  <text x="508" y="262" fill="#475569" font-size="10.5">ViewPager2 photo carousel</text>
+  <text x="508" y="276" fill="#475569" font-size="10.5">5★–1★ ProgressBar • RatingBar</text>
+  <text x="508" y="289" fill="#0F766E" font-size="10" font-weight="600">Reviews + Directions/Share</text>
+
+  <rect x="721" y="222" width="208" height="72" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.2" filter="url(#shadow)"/>
+  <rect x="721" y="222" width="208" height="6" rx="3" fill="#0D9488"/>
+  <text x="733" y="245" fill="#0F172A" font-size="12.5" font-weight="700">4. AddPlaceFragment</text>
+  <text x="733" y="262" fill="#475569" font-size="10.5">Create &amp; Edit Place modes</text>
+  <text x="733" y="276" fill="#475569" font-size="10.5">Interactive Map Pin Picker</text>
+  <text x="733" y="289" fill="#0F766E" font-size="10" font-weight="600">Photo Picker + Local copy</text>
+
+  <rect x="946" y="222" width="208" height="72" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.2" filter="url(#shadow)"/>
+  <rect x="946" y="222" width="208" height="6" rx="3" fill="#0D9488"/>
+  <text x="958" y="245" fill="#0F172A" font-size="12.5" font-weight="700">5. SavedPlacesFragment</text>
+  <text x="958" y="262" fill="#475569" font-size="10.5">User Profile &amp; 3 Stats</text>
+  <text x="958" y="276" fill="#475569" font-size="10.5">Favorites &amp; My Places tabs</text>
+  <text x="958" y="289" fill="#0F766E" font-size="10" font-weight="600">Edit / Confirm Delete / Logout</text>
+
+  <!-- Adapters & Utils Row -->
+  <rect x="46" y="308" width="262" height="54" rx="8" fill="#FFFFFF" stroke="#2DD4BF" stroke-width="1.2"/>
+  <text x="58" y="328" fill="#0F172A" font-size="12" font-weight="700">PlaceAdapter (ListAdapter + DiffUtil)</text>
+  <text x="58" y="346" fill="#475569" font-size="10.5">Reusable card list (Explore, Favorites, My Places)</text>
+
+  <rect x="324" y="308" width="262" height="54" rx="8" fill="#FFFFFF" stroke="#2DD4BF" stroke-width="1.2"/>
+  <text x="336" y="328" fill="#0F172A" font-size="12" font-weight="700">ReviewAdapter (ListAdapter + DiffUtil)</text>
+  <text x="336" y="346" fill="#475569" font-size="10.5">Renders reviews • Owner-only delete icon</text>
+
+  <rect x="602" y="308" width="246" height="54" rx="8" fill="#FFFFFF" stroke="#2DD4BF" stroke-width="1.2"/>
+  <text x="614" y="328" fill="#0F172A" font-size="12" font-weight="700">PhotoCarouselAdapter</text>
+  <text x="614" y="346" fill="#475569" font-size="10.5">ViewPager2 slides • Coil URI/Drawable</text>
+
+  <rect x="864" y="308" width="290" height="54" rx="8" fill="#FFFFFF" stroke="#2DD4BF" stroke-width="1.2"/>
+  <text x="876" y="328" fill="#0F172A" font-size="12" font-weight="700">GeoUtils &amp; IntentHelper (Utilities)</text>
+  <text x="876" y="346" fill="#475569" font-size="10.5">Haversine km • Canvas Vector Pins • Maps/Share</text>
+
+  <!-- ==================== ARROWS: UI <-> VIEWMODEL ==================== -->
+  <line x1="360" y1="376" x2="360" y2="412" stroke="#334155" stroke-width="2" marker-end="url(#arrowDown)"/>
+  <text x="372" y="399" fill="#334155" font-size="11.5" font-weight="600">User Actions (search, filter, favorite, CRUD, auth)</text>
+
+  <line x1="820" y1="414" x2="820" y2="378" stroke="#0F766E" stroke-width="2" marker-end="url(#arrowUp)"/>
+  <text x="832" y="399" fill="#0F766E" font-size="11.5" font-weight="600">Reactive UI Streams (LiveData + StateFlow)</text>
+
+  <!-- ==================== LAYER 3: VIEWMODEL / STATE ==================== -->
+  <rect x="28" y="416" width="1144" height="114" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="46" y="436" fill="#92400E" font-size="12" font-weight="700" letter-spacing="0.8">LAYER 3 — SHARED STATE &amp; PRESENTATION LOGIC (SURVIVES SCREEN ROTATION)</text>
+
+  <!-- MainViewModel -->
+  <rect x="46" y="446" width="690" height="72" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="60" y="466" fill="#78350F" font-size="13.5" font-weight="700">MainViewModel : ViewModel  (Activity-Scoped via by activityViewModels())</text>
+  <text x="60" y="485" fill="#475569" font-size="11">• LiveData: currentUser, filteredPlaces, favoritePlaces, myAddedPlaces, activePlaceDetail, activePlaceReviews, isListViewMode</text>
+  <text x="60" y="502" fill="#475569" font-size="11">• StateFlow: userLocation (lat, lng)   • refreshAllData(): computes distance/rating/favorite → PlaceUiItem, filters &amp; sorts</text>
+
+  <!-- State Helper Classes -->
+  <rect x="756" y="446" width="398" height="72" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="770" y="466" fill="#78350F" font-size="13" font-weight="700">Rotation-Safe State &amp; Domain Models</text>
+  <text x="770" y="485" fill="#475569" font-size="11">• MapCameraState  • AddPlaceDraft (create/edit)  • SortOption</text>
+  <text x="770" y="502" fill="#475569" font-size="11">• Models: User, Place, PlaceUiItem, Review, PlaceCategory (5)</text>
+
+  <!-- ==================== ARROWS: VIEWMODEL <-> DATA ==================== -->
+  <line x1="360" y1="530" x2="360" y2="564" stroke="#334155" stroke-width="2" marker-end="url(#arrowDown)"/>
+  <text x="372" y="551" fill="#334155" font-size="11.5" font-weight="600">Repository Calls (loginWithCloud, addPlace, toggleFavorite...)</text>
+
+  <line x1="820" y1="566" x2="820" y2="532" stroke="#0F766E" stroke-width="2" marker-end="url(#arrowUp)"/>
+  <text x="832" y="551" fill="#0F766E" font-size="11.5" font-weight="600">changeListeners → auto refreshAllData() on Cloud push</text>
+
+  <!-- ==================== LAYER 4: DATA & SYNC ==================== -->
+  <rect x="28" y="568" width="1144" height="134" rx="12" fill="#FFF7ED" stroke="#F97316" stroke-width="1.5"/>
+  <text x="46" y="588" fill="#9A3412" font-size="12" font-weight="700" letter-spacing="0.8">LAYER 4 — OFFLINE-FIRST DATA REPOSITORY &amp; REAL-TIME CLOUD SYNC</text>
+
+  <!-- AppRepository -->
+  <rect x="46" y="598" width="430" height="90" rx="8" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.3" filter="url(#shadow)"/>
+  <text x="60" y="618" fill="#7C2D12" font-size="13.5" font-weight="700">AppRepository (Singleton — Single Source of Truth)</text>
+  <text x="60" y="636" fill="#475569" font-size="11">• In-memory ArrayLists: users, places, reviews, favorites</text>
+  <text x="60" y="652" fill="#475569" font-size="11">• Pre-seeded İzmir demo dataset (2 users, 10 places, 20 reviews)</text>
+  <text x="60" y="668" fill="#475569" font-size="11">• Writes locally FIRST (instant UI), then syncs cloud in background</text>
+
+  <!-- Bi-directional arrow Repo <-> Local -->
+  <line x1="478" y1="643" x2="512" y2="643" stroke="#EA580C" stroke-width="2" marker-start="url(#arrowBiRev)" marker-end="url(#arrowBi)"/>
+
+  <!-- Local Storage -->
+  <rect x="516" y="598" width="268" height="90" rx="8" fill="#FFFFFF" stroke="#FB923C" stroke-width="1.2" filter="url(#shadow)"/>
+  <text x="530" y="618" fill="#7C2D12" font-size="13" font-weight="700">Local Offline Cache</text>
+  <text x="530" y="636" fill="#475569" font-size="11">• SharedPreferences + Gson JSON</text>
+  <text x="530" y="652" fill="#475569" font-size="11">• filesDir/place_photos/ (JPGs)</text>
+  <text x="530" y="668" fill="#475569" font-size="11">• cacheDir/osmdroid/ (Map tiles)</text>
+
+  <!-- Bi-directional arrow Local/Repo <-> FirebaseSyncManager -->
+  <line x1="786" y1="643" x2="820" y2="643" stroke="#EA580C" stroke-width="2" marker-start="url(#arrowBiRev)" marker-end="url(#arrowBi)"/>
+
+  <!-- FirebaseSyncManager -->
+  <rect x="824" y="598" width="330" height="90" rx="8" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.3" filter="url(#shadow)"/>
+  <text x="838" y="618" fill="#7C2D12" font-size="13" font-weight="700">FirebaseSyncManager (Singleton)</text>
+  <text x="838" y="636" fill="#475569" font-size="11">• FirebaseAuth (username@sehirrehberi.app)</text>
+  <text x="838" y="652" fill="#475569" font-size="11">• Cloud Firestore DB: "sehir-rehberi-db"</text>
+  <text x="838" y="668" fill="#475569" font-size="11">• 3 Realtime addSnapshotListeners (places/reviews/users)</text>
+
+  <!-- ==================== LAYER 5: EXTERNAL & DEVICE SERVICES ==================== -->
+  <rect x="28" y="716" width="1144" height="84" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+  <text x="46" y="736" fill="#334155" font-size="12" font-weight="700" letter-spacing="0.8">LAYER 5 — EXTERNAL CLOUD SERVICES &amp; ANDROID PLATFORM APIs</text>
+
+  <rect x="46" y="746" width="208" height="42" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="150" y="764" text-anchor="middle" fill="#0F172A" font-size="11.5" font-weight="700">FusedLocationProvider</text>
+  <text x="150" y="780" text-anchor="middle" fill="#475569" font-size="10">GPS / Wi-Fi / Cell + Permissions</text>
+
+  <rect x="271" y="746" width="208" height="42" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="375" y="764" text-anchor="middle" fill="#0F172A" font-size="11.5" font-weight="700">OpenStreetMap (OSMDroid)</text>
+  <text x="375" y="780" text-anchor="middle" fill="#475569" font-size="10">MAPNIK Map Tiles &amp; Overlays</text>
+
+  <rect x="496" y="746" width="208" height="42" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="600" y="764" text-anchor="middle" fill="#0F172A" font-size="11.5" font-weight="700">Firebase Cloud Backend</text>
+  <text x="600" y="780" text-anchor="middle" fill="#475569" font-size="10">Auth + Firestore (sehir-rehberi-db)</text>
+
+  <rect x="721" y="746" width="208" height="42" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="825" y="764" text-anchor="middle" fill="#0F172A" font-size="11.5" font-weight="700">Android Photo Picker</text>
+  <text x="825" y="780" text-anchor="middle" fill="#475569" font-size="10">PickVisualMedia (No storage perm)</text>
+
+  <rect x="946" y="746" width="208" height="42" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+  <text x="1050" y="764" text-anchor="middle" fill="#0F172A" font-size="11.5" font-weight="700">External Apps (Intents)</text>
+  <text x="1050" y="780" text-anchor="middle" fill="#475569" font-size="10">Google Maps (geo:) &amp; Share Sheet</text>
+</svg>
