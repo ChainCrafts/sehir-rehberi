@@ -431,7 +431,7 @@ object AppRepository {
     }
 
     /** Firestore'dan gelen güncel mekan listesini yerel hazır mekanlarla birleştirip arayüzü yeniler. */
-    private fun applyRemotePlaces(remotePlaces: List<Place>) {
+    internal fun applyRemotePlaces(remotePlaces: List<Place>) {
         val existingLocalUris = places.associate { it.id to it.imageUris }
         val seeded = places.filter { !it.id.startsWith("user_place_") }
 

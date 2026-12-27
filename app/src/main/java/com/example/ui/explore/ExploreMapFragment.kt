@@ -27,6 +27,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import coil.load
 import com.example.R
+import com.example.data.AppRepository
 import com.example.databinding.BottomSheetFilterSortBinding
 import com.example.databinding.FragmentExploreMapBinding
 import com.example.model.PlaceCategory
@@ -50,6 +51,7 @@ import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -78,6 +80,9 @@ class ExploreMapFragment : Fragment() {
 
     // Harita hareketinin kullanıcıdan mı yoksa programatik animasyondan mı geldiğini ayırt eder
     private var isUserMovingMap = false
+
+    // GPS yanıtı beklenirken kullanıcı haritayı kullanmaya başladıysa geç gelen konum kamerayı taşımaz
+    private var isPendingCenterCancelled = false
 
     // Çalışma zamanı GPS konum izni (FINE / COARSE) isteği sonucu işleyicisi
     private val locationPermissionLauncher = registerForActivityResult(
@@ -171,6 +176,7 @@ class ExploreMapFragment : Fragment() {
         binding.mapView.setOnTouchListener { _, event ->
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                 isUserMovingMap = true
+                cancelPendingCenter()
             }
             false
         }
@@ -214,8 +220,7 @@ class ExploreMapFragment : Fragment() {
 
     /** Alan aramasının sınırlarını, etkin filtreleri ve sonuçları Logcat'e yazar (yalnızca debug derlemesi). */
     private fun logAreaSearch(area: SearchArea, countBefore: Int) {
-        val isDebuggable = requireContext().applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        if (!isDebuggable) return
+        if (!isDebuggable()) return
 
         val results = viewModel.filteredPlaces.value.orEmpty()
         Log.d(TAG_SEARCH_AREA, "bounds N=${area.north} S=${area.south} E=${area.east} W=${area.west}")
@@ -249,8 +254,9 @@ class ExploreMapFragment : Fragment() {
 
         binding.searchViewPlaces.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean {
-                viewModel.setSearchQuery(query.orEmpty())
+                val results = viewModel.submitSearch(query.orEmpty())
                 binding.searchViewPlaces.clearFocus()
+                showSearchResults(results)
                 return true
             }
 
@@ -284,6 +290,46 @@ class ExploreMapFragment : Fragment() {
             viewModel.setCategoryFilter(category)
         }
     }
+
+    /** Onaylanan aramanın sonuçlarını haritada ekrana sığdırır ve sonuç sayısını bildirir. */
+    private fun showSearchResults(results: List<PlaceUiItem>) {
+        logTextSearch(results)
+        if (results.isEmpty()) {
+            Snackbar.make(binding.root, R.string.explore_empty_title, Snackbar.LENGTH_SHORT).show()
+            return
+        }
+
+        isUserMovingMap = false
+        cancelPendingCenter()
+        val map = binding.mapView
+        val points = results.map { GeoPoint(it.place.latitude, it.place.longitude) }
+        if (points.size == 1) {
+            map.controller.animateTo(points.first(), SEARCH_RESULT_ZOOM, 500L)
+        } else {
+            val border = minOf(map.width, map.height) / 5
+            map.zoomToBoundingBox(BoundingBox.fromGeoPoints(points), true, border, SEARCH_RESULT_ZOOM, 500L)
+        }
+        Snackbar.make(
+            binding.root,
+            getString(R.string.explore_results_count, results.size),
+            Snackbar.LENGTH_SHORT
+        ).show()
+    }
+
+    /** Metin aramasının sonuçlarını Logcat'e yazar (yalnızca debug derlemesi). */
+    private fun logTextSearch(results: List<PlaceUiItem>) {
+        if (!isDebuggable()) return
+        Log.d(
+            TAG_SEARCH,
+            "query='${viewModel.searchQuery.value}' category=${viewModel.selectedCategory.value} " +
+                "maxKm=${viewModel.maxDistanceKm.value} favOnly=${viewModel.favoritesOnly.value} " +
+                "results=${results.size} of ${AppRepository.places.size}"
+        )
+        results.forEach { Log.d(TAG_SEARCH, "  ${it.place.title} [${it.place.id}]") }
+    }
+
+    private fun isDebuggable(): Boolean =
+        requireContext().applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
 
     /** Liste görünümü modu için RecyclerView ve PlaceAdapter bileşenini hazırlar. */
     private fun setupListRecyclerView() {
@@ -320,11 +366,13 @@ class ExploreMapFragment : Fragment() {
         // Yakınlaştırma düğmeleri de kullanıcı hareketi sayılır ("Bu alanda ara" düğmesini gösterir).
         binding.fabZoomIn.setOnClickListener {
             isUserMovingMap = true
+            cancelPendingCenter()
             binding.mapView.controller.zoomIn()
         }
 
         binding.fabZoomOut.setOnClickListener {
             isUserMovingMap = true
+            cancelPendingCenter()
             binding.mapView.controller.zoomOut()
         }
 
@@ -596,9 +644,18 @@ class ExploreMapFragment : Fragment() {
         findNavController().navigate(R.id.action_explore_to_detail)
     }
 
+    /** Kullanıcı kamerayı devraldığında bekleyen otomatik konum merkezlemesini iptal eder. */
+    private fun cancelPendingCenter() {
+        isPendingCenterCancelled = true
+        viewModel.hasCenteredOnInitialGps = true
+    }
+
     /** Konum izni verilmişse GPS koordinatını okur, verilmemişse çalışma zamanı izni ister. */
     private fun requestOrFetchLocation(centerCamera: Boolean, showSuccessToast: Boolean) {
         shouldCenterOnNextFix = showSuccessToast
+        if (centerCamera) {
+            isPendingCenterCancelled = false
+        }
         val fineGranted = ContextCompat.checkSelfPermission(
             requireContext(),
             Manifest.permission.ACCESS_FINE_LOCATION
@@ -649,7 +706,7 @@ class ExploreMapFragment : Fragment() {
 
     private fun onRealGpsFound(lat: Double, lng: Double, centerCamera: Boolean, showSuccessToast: Boolean) {
         viewModel.updateUserLocation(lat, lng, isRealGps = true)
-        if (centerCamera) {
+        if (centerCamera && !isPendingCenterCancelled) {
             viewModel.hasCenteredOnInitialGps = true
             viewModel.exploreCameraState = MapCameraState(lat, lng, 14.8)
             val target = GeoPoint(lat, lng)
@@ -671,8 +728,10 @@ class ExploreMapFragment : Fragment() {
             GeoUtils.IZMIR_DEFAULT_LNG,
             isRealGps = false
         )
-        isUserMovingMap = shouldCenterOnNextFix
-        binding.mapView.controller.animateTo(GeoUtils.defaultIzmirGeoPoint(), 13.8, 500L)
+        if (!isPendingCenterCancelled) {
+            isUserMovingMap = shouldCenterOnNextFix
+            binding.mapView.controller.animateTo(GeoUtils.defaultIzmirGeoPoint(), 13.8, 500L)
+        }
         if (showMessage && !locationFallbackNotified) {
             locationFallbackNotified = true
             Snackbar.make(binding.root, R.string.explore_location_fallback, Snackbar.LENGTH_LONG).show()
@@ -712,6 +771,8 @@ class ExploreMapFragment : Fragment() {
     }
 
     companion object {
+        private const val SEARCH_RESULT_ZOOM = 16.0
+        private const val TAG_SEARCH = "PlaceSearch"
         private const val TAG_SEARCH_AREA = "SearchArea"
         private const val KEY_CAM_LAT = "explore_cam_lat"
         private const val KEY_CAM_LNG = "explore_cam_lng"

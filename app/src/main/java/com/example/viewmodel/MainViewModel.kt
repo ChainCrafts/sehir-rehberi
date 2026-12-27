@@ -11,6 +11,7 @@ import com.example.model.PlaceUiItem
 import com.example.model.Review
 import com.example.model.User
 import com.example.util.GeoUtils
+import com.example.util.PlaceSearch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -162,7 +163,7 @@ class MainViewModel : ViewModel() {
             )
         }
 
-        val query = _searchQuery.value.orEmpty().trim()
+        val searchTerms = PlaceSearch.toTerms(_searchQuery.value.orEmpty())
         val category = _selectedCategory.value
         val maxDist = _maxDistanceKm.value ?: DEFAULT_MAX_DISTANCE_KM
         val onlyFavs = _favoritesOnly.value == true
@@ -172,10 +173,7 @@ class MainViewModel : ViewModel() {
         // Çoklu filtreleme: kategori + metin araması + maksimum mesafe + sadece favoriler + harita alanı
         val filtered = allItems.filter { item ->
             val matchesCategory = category == null || item.place.category == category
-            val matchesQuery = query.isBlank() ||
-                item.place.title.contains(query, ignoreCase = true) ||
-                item.place.address.contains(query, ignoreCase = true) ||
-                item.place.description.contains(query, ignoreCase = true)
+            val matchesQuery = PlaceSearch.matches(item.place, searchTerms)
             val matchesDistance = maxDist >= DEFAULT_MAX_DISTANCE_KM || item.distanceKm <= maxDist.toDouble()
             val matchesFavorite = !onlyFavs || item.isFavorite
             val matchesArea = area == null || area.contains(item.place.latitude, item.place.longitude)
@@ -291,6 +289,25 @@ class MainViewModel : ViewModel() {
             _searchArea.value = null
             refreshAllData()
         }
+    }
+
+    /**
+     * Klavyeden arama onaylandığında çağrılır: alan kısıtını kaldırıp hazır ve Firebase'den gelen
+     * tüm mekanlarda arar. Tek sonuç varsa özet kartını açar ve sonuçları döndürür.
+     */
+    fun submitSearch(query: String): List<PlaceUiItem> {
+        _searchQuery.value = query
+        _searchArea.value = null
+        _isSearchAreaPromptVisible.value = false
+        refreshAllData()
+        val results = _filteredPlaces.value.orEmpty()
+        val previewId = _selectedPreviewPlaceId.value
+        if (results.size == 1) {
+            _selectedPreviewPlaceId.value = results.first().place.id
+        } else if (previewId != null && results.none { it.place.id == previewId }) {
+            _selectedPreviewPlaceId.value = null
+        }
+        return results
     }
 
     /** Kullanıcı haritayı hareket ettirdiğinde "Bu alanda ara" düğmesini gösterir. */

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.drawable.BitmapDrawable
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.AppRepository
+import com.example.model.Place
 import com.example.model.PlaceCategory
 import com.example.util.GeoUtils
 import com.example.util.IntentHelper
@@ -113,6 +114,49 @@ class MainViewModelAndFeaturesTest {
         vm.searchInArea(aroundCafe)
         vm.setSearchQuery(other.title)
         assertTrue(vm.filteredPlaces.value.orEmpty().any { it.place.id == other.id })
+    }
+
+    @Test
+    fun `text search ignores Turkish letters and word order and covers built-in and Firebase places`() {
+        val vm = MainViewModel()
+        fun ids(query: String) = vm.submitSearch(query).map { it.place.id }
+
+        // Built-in places: missing diacritics, reversed words, name + address together
+        assertTrue("place_kizlaragasi" in ids("kizlaragasi hani"))
+        assertTrue("place_kizlaragasi" in ids("KAHVECİSİ kızlarağası"))
+        assertTrue("place_kizlaragasi" in ids("kahvecisi hisaronu"))
+
+        // Words that appear only in the description do not match
+        assertFalse("place_kizlaragasi" in ids("fincanda"))
+
+        // Places arriving from Firestore appear live and are searchable next to built-in ones
+        val builtInCount = AppRepository.places.size
+        vm.submitSearch("isikli cinar")
+        assertTrue(vm.filteredPlaces.value.orEmpty().isEmpty())
+        AppRepository.applyRemotePlaces(
+            listOf(
+                Place(
+                    id = "user_place_remote",
+                    title = "Işıklı Çınar Bahçesi",
+                    category = PlaceCategory.PARK,
+                    description = "Test",
+                    address = "Bornova",
+                    openingHours = "09:00 – 22:00",
+                    latitude = 38.46,
+                    longitude = 27.21,
+                    createdByUsername = "ayse"
+                )
+            )
+        )
+        assertEquals(listOf("user_place_remote"), vm.filteredPlaces.value.orEmpty().map { it.place.id })
+        assertEquals(builtInCount + 1, AppRepository.places.size)
+
+        // A submitted search ignores an earlier area and opens a single result
+        vm.searchInArea(SearchArea(north = 1.0, south = 0.0, east = 1.0, west = 0.0))
+        assertEquals(listOf("user_place_remote"), ids("isikli cinar"))
+        assertEquals("user_place_remote", vm.selectedPreviewPlaceId.value)
+        assertTrue(ids("bulunmayan mekan").isEmpty())
+        assertEquals(null, vm.selectedPreviewPlaceId.value)
     }
 
     @Test
